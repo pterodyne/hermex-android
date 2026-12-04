@@ -2,6 +2,8 @@ package com.hermex.android.settings
 
 import com.hermex.android.core.storage.AppIconVariant
 import com.hermex.android.core.storage.HeaderLogoColor
+import com.hermex.android.core.storage.HermexThemeMode
+import com.hermex.android.core.storage.HermexThemeStyle
 
 data class SettingsUiState(
     val isLoading: Boolean = true,
@@ -24,4 +26,8 @@ data class SettingsUiState(
     val notificationsEnabled: Boolean = false,
     val showSubagentSessions: Boolean = true,
     val userInitials: String = "BD",
+    val themeStyle: HermexThemeStyle = HermexThemeStyle.CLASSIC,
+    val themeMode: HermexThemeMode = HermexThemeMode.SYSTEM,
+    /** CRT scanline overlay; only visible with the Terminal theme. */
+    val terminalScanlines: Boolean = false,
 )

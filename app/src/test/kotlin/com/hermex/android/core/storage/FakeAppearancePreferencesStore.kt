@@ -6,10 +6,16 @@ internal class FakeAppearancePreferencesStore(
     initialHeaderLogoColor: HeaderLogoColor = HeaderLogoColor.DEFAULT,
     initialAppIconVariant: AppIconVariant = AppIconVariant.SYSTEM,
     initialUserInitials: String = "BD",
+    initialThemeStyle: HermexThemeStyle = HermexThemeStyle.CLASSIC,
+    initialThemeMode: HermexThemeMode = HermexThemeMode.SYSTEM,
+    initialTerminalScanlines: Boolean = false,
 ) : AppearancePreferencesStore {
     var stored: HeaderLogoColor = initialHeaderLogoColor
     var storedIcon: AppIconVariant = initialAppIconVariant
     var storedInitials: String = initialUserInitials
+    var storedThemeStyle: HermexThemeStyle = initialThemeStyle
+    var storedThemeMode: HermexThemeMode = initialThemeMode
+    var storedTerminalScanlines: Boolean = initialTerminalScanlines
 
     override suspend fun loadHeaderLogoColor(): HeaderLogoColor = stored
 
@@ -28,4 +34,32 @@ internal class FakeAppearancePreferencesStore(
     override suspend fun setUserInitials(initials: String) {
         storedInitials = initials
     }
+
+    override suspend fun loadThemeStyle(): HermexThemeStyle = storedThemeStyle
+
+    override suspend fun setThemeStyle(style: HermexThemeStyle) {
+        storedThemeStyle = style
+    }
+
+    override suspend fun loadThemeMode(): HermexThemeMode = storedThemeMode
+
+    override suspend fun setThemeMode(mode: HermexThemeMode) {
+        storedThemeMode = mode
+    }
+
+    override suspend fun loadTerminalScanlines(): Boolean = storedTerminalScanlines
+
+    override suspend fun setTerminalScanlines(enabled: Boolean) {
+        storedTerminalScanlines = enabled
+    }
+
+    /** In-memory analogue of the DataStore flow: emits the current value on collect. */
+    override fun observeThemeSettings(): kotlinx.coroutines.flow.Flow<HermexThemeSettings> =
+        kotlinx.coroutines.flow.flowOf(
+            HermexThemeSettings(
+                style = storedThemeStyle,
+                mode = storedThemeMode,
+                scanlines = storedTerminalScanlines,
+            )
+        )
 }

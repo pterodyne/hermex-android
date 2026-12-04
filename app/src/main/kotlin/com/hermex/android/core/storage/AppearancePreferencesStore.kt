@@ -10,6 +10,16 @@ interface AppearancePreferencesStore {
     suspend fun setAppIconVariant(variant: AppIconVariant)
     suspend fun loadUserInitials(): String
     suspend fun setUserInitials(initials: String)
+    suspend fun loadThemeStyle(): HermexThemeStyle
+    suspend fun setThemeStyle(style: HermexThemeStyle)
+    suspend fun loadThemeMode(): HermexThemeMode
+    suspend fun setThemeMode(mode: HermexThemeMode)
+    suspend fun loadTerminalScanlines(): Boolean
+    suspend fun setTerminalScanlines(enabled: Boolean)
+    /** Live stream of the theme preferences so the app shell (MainActivity) re-themes without a
+     * process restart or a manual refresh round-trip. Implementations without real persistence
+     * (see [NoOpAppearancePreferencesStore]) emit defaults once. */
+    fun observeThemeSettings(): kotlinx.coroutines.flow.Flow<HermexThemeSettings>
 }
 
 /** Default used wherever no real store is wired in -- mirrors [NoOpCustomHeadersStore]. Always
@@ -21,4 +31,12 @@ object NoOpAppearancePreferencesStore : AppearancePreferencesStore {
     override suspend fun setAppIconVariant(variant: AppIconVariant) = Unit
     override suspend fun loadUserInitials(): String = "BD"
     override suspend fun setUserInitials(initials: String) = Unit
+    override suspend fun loadThemeStyle(): HermexThemeStyle = HermexThemeStyle.CLASSIC
+    override suspend fun setThemeStyle(style: HermexThemeStyle) = Unit
+    override suspend fun loadThemeMode(): HermexThemeMode = HermexThemeMode.SYSTEM
+    override suspend fun setThemeMode(mode: HermexThemeMode) = Unit
+    override suspend fun loadTerminalScanlines(): Boolean = false
+    override suspend fun setTerminalScanlines(enabled: Boolean) = Unit
+    override fun observeThemeSettings(): kotlinx.coroutines.flow.Flow<HermexThemeSettings> =
+        kotlinx.coroutines.flow.flowOf(HermexThemeSettings())
 }

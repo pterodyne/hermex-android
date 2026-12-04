@@ -15,6 +15,8 @@ import com.hermex.android.core.storage.CustomHttpHeader
 import com.hermex.android.core.storage.FakeAppearancePreferencesStore
 import com.hermex.android.core.storage.FakeServerStore
 import com.hermex.android.core.storage.HeaderLogoColor
+import com.hermex.android.core.storage.HermexThemeMode
+import com.hermex.android.core.storage.HermexThemeStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -402,6 +404,118 @@ class SettingsViewModelTest {
         assertEquals(AppIconVariant.DARK, store.loadAppIconVariant())
         assertEquals(true, writer.enabledState[ConcreteAppIcon.DARK])
         assertEquals(false, writer.enabledState[ConcreteAppIcon.LIGHT] ?: false)
+    }
+
+    @Test
+    fun `themeStyle and themeMode default to CLASSIC and SYSTEM when nothing is saved`() = runTest {
+        val repo = loggedInRepository()
+        server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
+        server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
+
+        val viewModel = SettingsViewModel(repo, FakeChatPreferencesStore(), FakeCustomHeadersStore())
+
+        viewModel.uiState.test {
+            val loaded = awaitUntil { !it.isLoading }
+            assertEquals(HermexThemeStyle.CLASSIC, loaded.themeStyle)
+            assertEquals(HermexThemeMode.SYSTEM, loaded.themeMode)
+            assertFalse(loaded.terminalScanlines)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `load reads the persisted theme style, mode, and scanlines`() = runTest {
+        val repo = loggedInRepository()
+        server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
+        server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
+
+        val viewModel = SettingsViewModel(
+            repo,
+            FakeChatPreferencesStore(),
+            FakeCustomHeadersStore(),
+            appearancePreferencesStore = FakeAppearancePreferencesStore(
+                initialThemeStyle = HermexThemeStyle.TERMINAL,
+                initialThemeMode = HermexThemeMode.DARK,
+                initialTerminalScanlines = true,
+            ),
+        )
+
+        viewModel.uiState.test {
+            val loaded = awaitUntil { !it.isLoading }
+            assertEquals(HermexThemeStyle.TERMINAL, loaded.themeStyle)
+            assertEquals(HermexThemeMode.DARK, loaded.themeMode)
+            assertTrue(loaded.terminalScanlines)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `setThemeStyle updates state immediately and persists to the store`() = runTest {
+        val repo = loggedInRepository()
+        server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
+        server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
+        val store = FakeAppearancePreferencesStore()
+        val viewModel = SettingsViewModel(
+            repo,
+            FakeChatPreferencesStore(),
+            FakeCustomHeadersStore(),
+            appearancePreferencesStore = store,
+        )
+        viewModel.uiState.test { awaitUntil { !it.isLoading }; cancelAndIgnoreRemainingEvents() }
+
+        viewModel.uiState.test {
+            viewModel.setThemeStyle(HermexThemeStyle.TERMINAL)
+            val afterChange = awaitUntil { it.themeStyle == HermexThemeStyle.TERMINAL }
+            assertEquals(HermexThemeStyle.TERMINAL, afterChange.themeStyle)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(HermexThemeStyle.TERMINAL, store.loadThemeStyle())
+    }
+
+    @Test
+    fun `setThemeMode updates state immediately and persists to the store`() = runTest {
+        val repo = loggedInRepository()
+        server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
+        server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
+        val store = FakeAppearancePreferencesStore()
+        val viewModel = SettingsViewModel(
+            repo,
+            FakeChatPreferencesStore(),
+            FakeCustomHeadersStore(),
+            appearancePreferencesStore = store,
+        )
+        viewModel.uiState.test { awaitUntil { !it.isLoading }; cancelAndIgnoreRemainingEvents() }
+
+        viewModel.uiState.test {
+            viewModel.setThemeMode(HermexThemeMode.DARK)
+            val afterChange = awaitUntil { it.themeMode == HermexThemeMode.DARK }
+            assertEquals(HermexThemeMode.DARK, afterChange.themeMode)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(HermexThemeMode.DARK, store.loadThemeMode())
+    }
+
+    @Test
+    fun `setTerminalScanlines updates state immediately and persists to the store`() = runTest {
+        val repo = loggedInRepository()
+        server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
+        server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
+        val store = FakeAppearancePreferencesStore()
+        val viewModel = SettingsViewModel(
+            repo,
+            FakeChatPreferencesStore(),
+            FakeCustomHeadersStore(),
+            appearancePreferencesStore = store,
+        )
+        viewModel.uiState.test { awaitUntil { !it.isLoading }; cancelAndIgnoreRemainingEvents() }
+
+        viewModel.uiState.test {
+            viewModel.setTerminalScanlines(true)
+            val afterChange = awaitUntil { it.terminalScanlines }
+            assertTrue(afterChange.terminalScanlines)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(store.loadTerminalScanlines())
     }
 }
 

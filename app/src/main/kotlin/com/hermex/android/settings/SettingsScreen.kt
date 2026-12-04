@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,12 +43,14 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.hermex.android.ui.theme.LocalHermexDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,8 +67,11 @@ import com.hermex.android.PRIVACY_POLICY_URL
 import com.hermex.android.R
 import com.hermex.android.core.storage.AppIconVariant
 import com.hermex.android.core.storage.HeaderLogoColor
+import com.hermex.android.core.storage.HermexThemeMode
+import com.hermex.android.core.storage.HermexThemeStyle
 import com.hermex.android.ui.theme.HermexReadableContent
 import com.hermex.android.ui.theme.HermexRadii
+import com.hermex.android.ui.theme.HermexThemes
 import com.hermex.android.navigation.LocalHermexDrawerOpener
 import com.hermex.android.ui.theme.toComposeColor
 
@@ -97,6 +101,8 @@ fun SettingsScreen(
     var showAppIconPicker by remember { mutableStateOf(false) }
     var showInitialsDialog by remember { mutableStateOf(false) }
     var showNotificationEducation by remember { mutableStateOf(false) }
+    var showThemePicker by remember { mutableStateOf(false) }
+    var showThemeModePicker by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -188,6 +194,28 @@ fun SettingsScreen(
                 showAppIconPicker = false
             },
             onDismiss = { showAppIconPicker = false },
+        )
+    }
+
+    if (showThemePicker) {
+        ThemeStyleDialog(
+            selected = uiState.themeStyle,
+            onSelect = {
+                viewModel.setThemeStyle(it)
+                showThemePicker = false
+            },
+            onDismiss = { showThemePicker = false },
+        )
+    }
+
+    if (showThemeModePicker) {
+        ThemeModeDialog(
+            selected = uiState.themeMode,
+            onSelect = {
+                viewModel.setThemeMode(it)
+                showThemeModePicker = false
+            },
+            onDismiss = { showThemeModePicker = false },
         )
     }
 
@@ -332,6 +360,24 @@ fun SettingsScreen(
                 Spacer(Modifier.height(24.dp))
                 SectionLabel("Appearance")
                 Card {
+                    SettingsRow(
+                        "Theme",
+                        uiState.themeStyle.displayName,
+                        onClick = { showThemePicker = true },
+                    )
+                    SettingsRow(
+                        "Theme Mode",
+                        uiState.themeMode.displayName,
+                        onClick = { showThemeModePicker = true },
+                    )
+                    if (uiState.themeStyle == HermexThemeStyle.TERMINAL) {
+                        SettingsSwitchRow(
+                            label = "Terminal Scanlines",
+                            description = "Faint CRT interlacing over the Terminal theme.",
+                            checked = uiState.terminalScanlines,
+                            onCheckedChange = viewModel::setTerminalScanlines,
+                        )
+                    }
                     SettingsRow(
                         "Header Logo Color",
                         uiState.headerLogoColor.displayName,
@@ -530,7 +576,7 @@ private fun AppIconVariantDialog(
     onSelect: (AppIconVariant) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalHermexDarkTheme.current
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(HermexRadii.Dialog),
@@ -603,4 +649,98 @@ private fun SettingsSwitchRow(
             SettingsDivider()
         }
     }
+}
+
+/** Swatch preview for a theme style: its dark scheme's background with the accent color's
+ * "Aa", so the phosphor look is visible at a glance without rendering a full screen. */
+@Composable
+private fun ThemeStyleDialog(
+    selected: HermexThemeStyle,
+    onSelect: (HermexThemeStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(HermexRadii.Dialog),
+        title = { Text("Theme") },
+        text = {
+            Column {
+                HermexThemeStyle.entries.forEach { style ->
+                    val def = HermexThemes.getValue(style)
+                    ListItem(
+                        modifier = Modifier.clickable { onSelect(style) },
+                        leadingContent = {
+                            Box(
+                                modifier = Modifier
+                                    .width(44.dp)
+                                    .height(28.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(def.dark.background),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    "Aa",
+                                    color = def.dark.primary,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        },
+                        headlineContent = { Text(style.displayName) },
+                        supportingContent = { Text(themeStyleDescription(style)) },
+                        trailingContent = {
+                            if (style == selected) {
+                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                            }
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
+}
+
+private fun themeStyleDescription(style: HermexThemeStyle): String = when (style) {
+    HermexThemeStyle.CLASSIC -> "Gold accent, standard light and dark."
+    HermexThemeStyle.TERMINAL -> "Phosphor green on black, monospace type."
+}
+
+@Composable
+private fun ThemeModeDialog(
+    selected: HermexThemeMode,
+    onSelect: (HermexThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(HermexRadii.Dialog),
+        title = { Text("Theme Mode") },
+        text = {
+            Column {
+                HermexThemeMode.entries.forEach { mode ->
+                    ListItem(
+                        modifier = Modifier.clickable { onSelect(mode) },
+                        headlineContent = { Text(mode.displayName) },
+                        supportingContent = { Text(themeModeDescription(mode)) },
+                        trailingContent = {
+                            if (mode == selected) {
+                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                            }
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
+}
+
+private fun themeModeDescription(mode: HermexThemeMode): String = when (mode) {
+    HermexThemeMode.SYSTEM -> "Follow the system dark mode setting."
+    HermexThemeMode.LIGHT -> "Always the light variant."
+    HermexThemeMode.DARK -> "Always the dark variant."
 }

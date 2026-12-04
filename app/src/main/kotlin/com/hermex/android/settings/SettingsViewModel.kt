@@ -55,6 +55,9 @@ class SettingsViewModel(
             _uiState.update { it.copy(showSubagentSessions = chatPreferencesStore.loadShowSubagentSessions()) }
             _uiState.update { it.copy(headerLogoColor = appearancePreferencesStore.loadHeaderLogoColor()) }
             _uiState.update { it.copy(appIconVariant = appearancePreferencesStore.loadAppIconVariant()) }
+            _uiState.update { it.copy(themeStyle = appearancePreferencesStore.loadThemeStyle()) }
+            _uiState.update { it.copy(themeMode = appearancePreferencesStore.loadThemeMode()) }
+            _uiState.update { it.copy(terminalScanlines = appearancePreferencesStore.loadTerminalScanlines()) }
             val initials = appearancePreferencesStore.loadUserInitials()
             _uiState.update { it.copy(userInitials = initials) }
             val customHeaders = customHeadersStore.load()
@@ -94,6 +97,23 @@ class SettingsViewModel(
     fun setHeaderLogoColor(color: HeaderLogoColor) {
         _uiState.update { it.copy(headerLogoColor = color) }
         viewModelScope.launch { appearancePreferencesStore.setHeaderLogoColor(color) }
+    }
+
+    /** The app shell observes the same DataStore flow, so the change re-themes immediately --
+     * the uiState copy here only keeps the Settings rows' display text in sync. */
+    fun setThemeStyle(style: com.hermex.android.core.storage.HermexThemeStyle) {
+        _uiState.update { it.copy(themeStyle = style) }
+        viewModelScope.launch { appearancePreferencesStore.setThemeStyle(style) }
+    }
+
+    fun setThemeMode(mode: com.hermex.android.core.storage.HermexThemeMode) {
+        _uiState.update { it.copy(themeMode = mode) }
+        viewModelScope.launch { appearancePreferencesStore.setThemeMode(mode) }
+    }
+
+    fun setTerminalScanlines(enabled: Boolean) {
+        _uiState.update { it.copy(terminalScanlines = enabled) }
+        viewModelScope.launch { appearancePreferencesStore.setTerminalScanlines(enabled) }
     }
 
     /** Applies the launcher-icon change immediately (not just on next app start) -- see

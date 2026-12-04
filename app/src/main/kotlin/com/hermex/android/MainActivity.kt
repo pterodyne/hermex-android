@@ -8,7 +8,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hermex.android.core.storage.DataStoreAppearancePreferencesStore
+import com.hermex.android.core.storage.HermexThemeSettings
 import com.hermex.android.navigation.HermexNavGraph
 import com.hermex.android.navigation.HermexIntentDestination
 import com.hermex.android.navigation.hermexDestination
@@ -24,7 +29,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val appContainer = (application as HermexApplication).appContainer
         setContent {
-            HermexTheme {
+            // Reactive so a theme change made on the Settings screen re-themes the whole app
+            // (including this shell) without a process restart. Defaults apply only until the
+            // first DataStore emission, which is a local read (milliseconds).
+            val themeStore = remember { DataStoreAppearancePreferencesStore(appContainer.context) }
+            val themeSettings by themeStore.observeThemeSettings()
+                .collectAsStateWithLifecycle(initialValue = HermexThemeSettings())
+            HermexTheme(
+                style = themeSettings.style,
+                themeMode = themeSettings.mode,
+                scanlines = themeSettings.scanlines,
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,

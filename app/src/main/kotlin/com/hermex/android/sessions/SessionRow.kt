@@ -1,7 +1,6 @@
 package com.hermex.android.sessions
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.hermex.android.ui.theme.LocalHermexDarkTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,9 +42,9 @@ fun SessionRow(
     isNested: Boolean = false,
 ) {
     val paddingStart = if (isNested) 40.dp else 0.dp
-    val streamingColor = if (isSystemInDarkTheme()) HermexColors.SuccessDark else HermexColors.SuccessLight
+    val streamingColor = if (LocalHermexDarkTheme.current) HermexColors.SuccessDark else HermexColors.SuccessLight
 
-    val mutedLabel = if (isSystemInDarkTheme()) HermexColors.DarkTertiaryLabel else HermexColors.LightTertiaryLabel
+    val mutedLabel = MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         modifier = modifier.padding(start = paddingStart),
