@@ -21,8 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -578,9 +576,8 @@ fun HermexNavGraph(
     val isLoggedIn = authState is AuthState.LoggedIn
     Box(Modifier.fillMaxSize()) {
         if (isLoggedIn && menuOpen) {
-            val statusBars = WindowInsets.statusBars
             val offset = with(LocalDensity.current) {
-                IntOffset(8.dp.roundToPx(), statusBars.getTop(this) + 48.dp.roundToPx())
+                IntOffset(8.dp.roundToPx(), 48.dp.roundToPx())
             }
             Popup(
                 alignment = Alignment.TopStart,

@@ -9,4 +9,6 @@ data class HermexThemeSettings(
     val mode: HermexThemeMode = HermexThemeMode.SYSTEM,
     val scanlines: Boolean = false,
     val phosphorGlow: Boolean = false,
+    val hideStatusBar: Boolean = false,
+    val typography: HermexTypographySettings = HermexTypographySettings(),
 )

@@ -44,8 +44,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.res.painterResource
-import com.hermex.android.R
 import com.hermex.android.profiles.ProfilesViewModel
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -84,7 +82,7 @@ import com.hermex.android.ui.theme.HermexColors
 import com.hermex.android.ui.theme.HermexErrorBanner
 import com.hermex.android.ui.theme.HermexRadii
 import com.hermex.android.ui.theme.HermexSpacing
-import com.hermex.android.ui.theme.toComposeColor
+import com.hermex.android.ui.theme.HermesPortrait
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -169,11 +167,9 @@ fun SessionListScreen(
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 CompactDrawerButton(onClick = openDrawer)
-                                Icon(
-                                    painterResource(R.drawable.hermes_lady),
-                                    contentDescription = "Hermes",
+                                HermesPortrait(
+                                    color = uiState.headerLogoColor,
                                     modifier = Modifier.size(32.dp),
-                                    tint = uiState.headerLogoColor.toComposeColor(),
                                 )
                             }
                         }
@@ -229,14 +225,14 @@ fun SessionListScreen(
                             FloatingActionButton(
                                 onClick = onNewChat,
                                 shape = RoundedCornerShape(HermexRadii.Dialog),
-                                containerColor = Color.White,
-                                contentColor = Color.Black,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                             ) {
                                 if (uiState.isCreatingSession) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(24.dp),
                                         strokeWidth = 2.dp,
-                                        color = Color.Black,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                     )
                                 } else {
                                     Icon(Icons.Filled.Edit, contentDescription = "New chat")
@@ -246,14 +242,14 @@ fun SessionListScreen(
                             ExtendedFloatingActionButton(
                                 onClick = onNewChat,
                                 shape = RoundedCornerShape(HermexRadii.Dialog),
-                                containerColor = Color.White,
-                                contentColor = Color.Black,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                                 icon = {
                                     if (uiState.isCreatingSession) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(20.dp),
                                             strokeWidth = 2.dp,
-                                            color = Color.Black,
+                                            color = MaterialTheme.colorScheme.onPrimary,
                                         )
                                     } else {
                                         Icon(Icons.Filled.Edit, contentDescription = null)

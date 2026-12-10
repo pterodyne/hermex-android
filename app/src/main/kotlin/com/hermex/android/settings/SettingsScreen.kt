@@ -68,6 +68,8 @@ import com.hermex.android.PRIVACY_POLICY_URL
 import com.hermex.android.R
 import com.hermex.android.core.storage.AppIconVariant
 import com.hermex.android.core.storage.HeaderLogoColor
+import com.hermex.android.core.storage.HermexFont
+import com.hermex.android.core.storage.HermexFontSize
 import com.hermex.android.core.storage.HermexThemeMode
 import com.hermex.android.core.storage.HermexThemeStyle
 import com.hermex.android.ui.theme.HermexReadableContent
@@ -196,6 +198,19 @@ fun SettingsScreen(
             },
             onDismiss = { showAppIconPicker = false },
         )
+    }
+
+    var showFontPicker by remember { mutableStateOf(false) }
+    var showFontSizePicker by remember { mutableStateOf(false) }
+    if (showFontPicker) {
+        TypographyPicker("Font", HermexFont.entries, uiState.typography.font, { it.displayName },
+            onSelect = { viewModel.setFont(it); showFontPicker = false },
+            onDismiss = { showFontPicker = false })
+    }
+    if (showFontSizePicker) {
+        TypographyPicker("Font size", HermexFontSize.entries, uiState.typography.size, { it.displayName },
+            onSelect = { viewModel.setFontSize(it); showFontSizePicker = false },
+            onDismiss = { showFontSizePicker = false })
     }
 
     if (showThemePicker) {
@@ -366,11 +381,22 @@ fun SettingsScreen(
                         uiState.themeStyle.displayName,
                         onClick = { showThemePicker = true },
                     )
-                    SettingsRow(
-                        "Theme Mode",
-                        uiState.themeMode.displayName,
-                        onClick = { showThemeModePicker = true },
+                    if (uiState.themeStyle.isTerminal) {
+                        ListItem(
+                            headlineContent = { Text("Theme Mode") },
+                            supportingContent = { Text("Terminal themes always use a black background") },
+                        )
+                    } else {
+                        SettingsRow("Theme Mode", uiState.themeMode.displayName, onClick = { showThemeModePicker = true })
+                    }
+                    SettingsSwitchRow(
+                        label = "Fullscreen",
+                        description = "Hide the phone’s status bar. Swipe from the top to show it briefly.",
+                        checked = uiState.hideStatusBar,
+                        onCheckedChange = viewModel::setHideStatusBar,
                     )
+                    SettingsRow("Font", uiState.typography.font.displayName, onClick = { showFontPicker = true })
+                    SettingsRow("Font size", uiState.typography.size.displayName, onClick = { showFontSizePicker = true })
                     if (uiState.themeStyle.isTerminal) {
                         SettingsSwitchRow(
                             label = "Terminal Scanlines",
@@ -386,7 +412,7 @@ fun SettingsScreen(
                         )
                     }
                     SettingsRow(
-                        "Header Logo Color",
+                        "Header Logo Accent",
                         uiState.headerLogoColor.displayName,
                         onClick = { showColorPicker = true },
                     )
@@ -755,4 +781,33 @@ private fun themeModeDescription(mode: HermexThemeMode): String = when (mode) {
     HermexThemeMode.SYSTEM -> "Follow the system dark mode setting."
     HermexThemeMode.LIGHT -> "Always the light variant."
     HermexThemeMode.DARK -> "Always the dark variant."
+}
+
+@Composable
+private fun <T> TypographyPicker(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                options.forEach { option ->
+                    ListItem(
+                        headlineContent = { Text(label(option)) },
+                        modifier = Modifier.clickable { onSelect(option) },
+                        trailingContent = {
+                            if (option == selected) Icon(Icons.Filled.Check, contentDescription = "Selected")
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }

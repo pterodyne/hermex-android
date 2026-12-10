@@ -15,6 +15,8 @@ interface AppearancePreferencesStore {
     suspend fun loadThemeMode(): HermexThemeMode
     suspend fun setThemeMode(mode: HermexThemeMode)
     suspend fun loadTerminalScanlines(): Boolean
+    suspend fun setHideStatusBar(hidden: Boolean)
+    suspend fun setTypography(typography: HermexTypographySettings)
     suspend fun loadPhosphorGlow(): Boolean
     suspend fun setPhosphorGlow(enabled: Boolean)
     suspend fun setTerminalScanlines(enabled: Boolean)
@@ -37,6 +39,8 @@ object NoOpAppearancePreferencesStore : AppearancePreferencesStore {
     override suspend fun setThemeStyle(style: HermexThemeStyle) = Unit
     override suspend fun loadThemeMode(): HermexThemeMode = HermexThemeMode.SYSTEM
     override suspend fun setThemeMode(mode: HermexThemeMode) = Unit
+    override suspend fun setHideStatusBar(hidden: Boolean) = Unit
+    override suspend fun setTypography(typography: HermexTypographySettings) = Unit
     override suspend fun loadPhosphorGlow() = false
     override suspend fun setPhosphorGlow(enabled: Boolean) = Unit
     override suspend fun loadTerminalScanlines(): Boolean = false

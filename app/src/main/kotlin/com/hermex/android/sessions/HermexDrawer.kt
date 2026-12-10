@@ -41,15 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
-import com.hermex.android.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hermex.android.core.storage.HeaderLogoColor
 import com.hermex.android.ui.theme.HermexColors
-import com.hermex.android.ui.theme.toComposeColor
+import com.hermex.android.ui.theme.HermesPortrait
 
 @Composable
 fun HermexDrawerContent(
@@ -75,10 +73,8 @@ fun HermexDrawerContent(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Icon(
-                    painterResource(R.drawable.hermes_lady),
-                    contentDescription = "Hermes",
-                    tint = headerLogoColor.toComposeColor(),
+                HermesPortrait(
+                    color = headerLogoColor,
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp).size(24.dp),
                 )
                 DrawerNavItem(
@@ -163,13 +159,13 @@ fun HermexDrawerContent(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF3A3A3C)),
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (initialText != null) {
                             Text(
                                 text = initialText,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -177,7 +173,7 @@ fun HermexDrawerContent(
                             Icon(
                                 Icons.Filled.Person,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -195,8 +191,8 @@ fun HermexDrawerContent(
                     onClick = onCreateSession,
                     shape = RoundedCornerShape(percent = 50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color.Black,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     modifier = Modifier.height(36.dp),

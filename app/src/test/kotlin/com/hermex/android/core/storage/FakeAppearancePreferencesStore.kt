@@ -15,6 +15,12 @@ internal class FakeAppearancePreferencesStore(
     var storedInitials: String = initialUserInitials
     var storedThemeStyle: HermexThemeStyle = initialThemeStyle
     var storedThemeMode: HermexThemeMode = initialThemeMode
+    var storedHideStatusBar = false
+    override suspend fun setHideStatusBar(hidden: Boolean) { storedHideStatusBar = hidden }
+
+    var storedTypography = HermexTypographySettings()
+    override suspend fun setTypography(typography: HermexTypographySettings) { storedTypography = typography }
+
     var storedGlow = false
     var storedTerminalScanlines: Boolean = initialTerminalScanlines
 
@@ -66,6 +72,8 @@ internal class FakeAppearancePreferencesStore(
                 mode = storedThemeMode,
                 scanlines = storedTerminalScanlines,
                 phosphorGlow = storedGlow,
+                hideStatusBar = storedHideStatusBar,
+                typography = storedTypography,
             )
         )
 }

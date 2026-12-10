@@ -328,8 +328,8 @@ fun ChatComposer(
                                             actions.onStop()
                                         },
                                         colors = IconButtonDefaults.filledIconButtonColors(
-                                            containerColor = Color.White,
-                                            contentColor = Color.Black,
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
                                         ),
                                         modifier = Modifier.size(48.dp),
                                     ) {

@@ -1,8 +1,7 @@
 # Hermex Android
 
 > [!WARNING]
-> **Experimental fork — USE AT YOUR OWN RISK.** The changes in the
-> [experimental branch](https://github.com/pterodyne/hermex-android/tree/feature/theme-and-bottom-toolbar)
+> **Experimental fork — USE AT YOUR OWN RISK.** This fork's changes
 > were **100% AI-coded** and designed for square-screen Android phones with
 > physical keyboards. Other devices and layouts may work, but are not the target.
 > These changes are provided **AS IS**, with no warranty, express or implied.

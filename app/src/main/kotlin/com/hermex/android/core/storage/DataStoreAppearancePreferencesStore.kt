@@ -17,6 +17,9 @@ class DataStoreAppearancePreferencesStore(private val context: Context) : Appear
     private val userInitialsKey = stringPreferencesKey("user_initials")
     private val themeStyleKey = stringPreferencesKey("theme_style")
     private val themeModeKey = stringPreferencesKey("theme_mode")
+    private val hideStatusBarKey = booleanPreferencesKey("hide_status_bar")
+    private val fontKey = stringPreferencesKey("theme_font")
+    private val fontSizeKey = stringPreferencesKey("theme_font_size")
     private val phosphorGlowKey = booleanPreferencesKey("terminal_phosphor_glow")
     private val terminalScanlinesKey = booleanPreferencesKey("terminal_scanlines")
 
@@ -65,6 +68,17 @@ class DataStoreAppearancePreferencesStore(private val context: Context) : Appear
         context.appearancePreferencesDataStore.edit { prefs -> prefs[themeModeKey] = mode.name }
     }
 
+    override suspend fun setHideStatusBar(hidden: Boolean) {
+        context.appearancePreferencesDataStore.edit { it[hideStatusBarKey] = hidden }
+    }
+
+    override suspend fun setTypography(typography: HermexTypographySettings) {
+        context.appearancePreferencesDataStore.edit {
+            it[fontKey] = typography.font.name
+            it[fontSizeKey] = typography.size.name
+        }
+    }
+
     override suspend fun loadPhosphorGlow(): Boolean = observeThemeSettings().firstOrNull()?.phosphorGlow ?: false
 
     override suspend fun setPhosphorGlow(enabled: Boolean) {
@@ -87,6 +101,11 @@ class DataStoreAppearancePreferencesStore(private val context: Context) : Appear
                 mode = HermexThemeMode.fromStoredNameOrDefault(prefs[themeModeKey]),
                 scanlines = prefs[terminalScanlinesKey] ?: false,
                 phosphorGlow = prefs[phosphorGlowKey] ?: false,
+                hideStatusBar = prefs[hideStatusBarKey] ?: false,
+                typography = HermexTypographySettings(
+                    HermexFont.entries.firstOrNull { it.name == prefs[fontKey] } ?: HermexFont.THEME,
+                    HermexFontSize.entries.firstOrNull { it.name == prefs[fontSizeKey] } ?: HermexFontSize.STANDARD,
+                ),
             )
         }
     }

@@ -2,6 +2,7 @@ package com.hermex.android.settings
 
 import com.hermex.android.core.storage.AppIconVariant
 import com.hermex.android.core.storage.HeaderLogoColor
+import com.hermex.android.core.storage.HermexTypographySettings
 import com.hermex.android.core.storage.HermexThemeMode
 import com.hermex.android.core.storage.HermexThemeStyle
 
@@ -31,4 +32,6 @@ data class SettingsUiState(
     /** CRT scanline overlay; only visible with the Terminal theme. */
     val terminalScanlines: Boolean = false,
     val phosphorGlow: Boolean = false,
+    val hideStatusBar: Boolean = false,
+    val typography: HermexTypographySettings = HermexTypographySettings(),
 )

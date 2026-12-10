@@ -1,11 +1,10 @@
 package com.hermex.android.chat
 
 import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
-import com.hermex.android.ui.theme.LocalHermexThemeStyle
+import com.hermex.android.ui.theme.LocalHermexFont
+import com.hermex.android.ui.theme.androidTypeface
 import com.hermex.android.ui.theme.markdownCodePalette
 import com.hermex.android.ui.theme.LocalPhosphorShadow
-import com.hermex.android.R
 import android.text.method.LinkMovementMethod
 import android.widget.TextView
 import androidx.compose.material3.MaterialTheme
@@ -46,12 +45,12 @@ fun MarkdownText(
     val linkColor = MaterialTheme.colorScheme.primary.toArgb()
     val quoteColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f).toArgb()
     val code = markdownCodePalette(MaterialTheme.colorScheme)
-    val terminal = LocalHermexThemeStyle.current.isTerminal
+    val font = LocalHermexFont.current
+    val fontSize = MaterialTheme.typography.bodyMedium.fontSize.value
     val shadow = LocalPhosphorShadow.current
-    val terminalFace = remember(context, terminal) {
-        if (terminal) ResourcesCompat.getFont(context, R.font.jetbrains_mono_regular) else null
-    }
-    val markwon = remember(context, code, linkColor, quoteColor, terminalFace) {
+    val bodyFace = remember(context, font) { font.androidTypeface(context) }
+    val codeFace = if (font.monospace) bodyFace else Typeface.MONOSPACE
+    val markwon = remember(context, code, linkColor, quoteColor, codeFace) {
         Markwon.builder(context)
             .usePlugin(StrikethroughPlugin.create())
             .usePlugin(TablePlugin.create(context))
@@ -62,8 +61,8 @@ fun MarkdownText(
                         .codeBlockTextColor(code.foreground.toArgb())
                         .codeBackgroundColor(code.background.toArgb())
                         .codeBlockBackgroundColor(code.background.toArgb())
-                        .codeTypeface(terminalFace ?: Typeface.MONOSPACE)
-                        .codeBlockTypeface(terminalFace ?: Typeface.MONOSPACE)
+                        .codeTypeface(codeFace)
+                        .codeBlockTypeface(codeFace)
                         .linkColor(linkColor)
                         .blockQuoteColor(quoteColor)
                 }
@@ -76,7 +75,6 @@ fun MarkdownText(
         factory = { ctx ->
             TextView(ctx).apply {
                 movementMethod = LinkMovementMethod.getInstance()
-                textSize = 14f // sp, matches MaterialTheme.typography.bodyMedium
                 setLineSpacing(0f, 1.35f)
                 setPadding(0, 0, 0, 0)
             }
@@ -84,7 +82,8 @@ fun MarkdownText(
         update = { textView ->
             if (shadow == null) textView.setShadowLayer(0f, 0f, 0f, 0)
             else textView.setShadowLayer(shadow.blurRadius, 0f, 0f, shadow.color.toArgb())
-            textView.typeface = terminalFace ?: Typeface.DEFAULT
+            textView.typeface = bodyFace
+            textView.textSize = fontSize
             textView.setTextColor(textColor.toArgb())
             markwon.setMarkdown(textView, markdown)
         },

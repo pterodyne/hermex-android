@@ -16,6 +16,9 @@ import com.hermex.android.core.storage.FakeAppearancePreferencesStore
 import com.hermex.android.core.storage.FakeServerStore
 import com.hermex.android.core.storage.HeaderLogoColor
 import com.hermex.android.core.storage.HermexThemeMode
+import com.hermex.android.core.storage.HermexFont
+import com.hermex.android.core.storage.HermexFontSize
+import com.hermex.android.core.storage.HermexTypographySettings
 import com.hermex.android.core.storage.HermexThemeStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -516,6 +519,27 @@ class SettingsViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(store.loadTerminalScanlines())
+    }
+    @Test
+    fun `font size and fullscreen changes reach appearance storage`() = runTest {
+        val repo = loggedInRepository()
+        server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
+        server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
+        val store = FakeAppearancePreferencesStore()
+        val viewModel = SettingsViewModel(repo, FakeChatPreferencesStore(), FakeCustomHeadersStore(),
+            appearancePreferencesStore = store)
+        val expected = HermexTypographySettings(HermexFont.PLEX_SERIF, HermexFontSize.LARGE)
+        viewModel.uiState.test {
+            awaitUntil { !it.isLoading }
+            assertFalse(viewModel.uiState.value.hideStatusBar)
+            viewModel.setHideStatusBar(true)
+            viewModel.setFont(HermexFont.PLEX_SERIF)
+            viewModel.setFontSize(HermexFontSize.LARGE)
+            assertEquals(expected, awaitUntil { it.typography.size == HermexFontSize.LARGE }.typography)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(expected, store.storedTypography)
+        assertTrue(store.storedHideStatusBar)
     }
 }
 

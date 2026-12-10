@@ -5,13 +5,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.graphics.luminance
 import com.hermex.android.core.storage.DataStoreAppearancePreferencesStore
 import com.hermex.android.core.storage.HermexThemeSettings
 import com.hermex.android.navigation.HermexNavGraph
@@ -40,16 +47,28 @@ class MainActivity : ComponentActivity() {
                 themeMode = themeSettings.mode,
                 scanlines = themeSettings.scanlines,
                 phosphorGlow = themeSettings.phosphorGlow,
+                typographySettings = themeSettings.typography,
             ) {
+                val lightBackground = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = lightBackground
+                        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        if (themeSettings.hideStatusBar) hide(WindowInsetsCompat.Type.statusBars())
+                        else show(WindowInsetsCompat.Type.statusBars())
+                    }
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    HermexNavGraph(
-                        appContainer = appContainer,
-                        externalIntentDestination = externalIntentDestination,
-                        onExternalIntentConsumed = { externalIntentDestination.value = null },
-                    )
+                    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                        HermexNavGraph(
+                            appContainer = appContainer,
+                            externalIntentDestination = externalIntentDestination,
+                            onExternalIntentConsumed = { externalIntentDestination.value = null },
+                        )
+                    }
                 }
             }
         }

@@ -12,6 +12,10 @@ import com.hermex.android.core.storage.AppearancePreferencesStore
 import com.hermex.android.core.storage.ChatPreferencesStore
 import com.hermex.android.core.storage.CustomHeadersStore
 import com.hermex.android.core.storage.HeaderLogoColor
+import com.hermex.android.core.storage.HermexFont
+import com.hermex.android.core.storage.HermexFontSize
+import com.hermex.android.core.storage.HermexTypographySettings
+import kotlinx.coroutines.flow.first
 import com.hermex.android.core.storage.NoOpAppearancePreferencesStore
 import com.hermex.android.core.storage.NoOpServerStore
 import com.hermex.android.core.storage.ServerStore
@@ -57,6 +61,8 @@ class SettingsViewModel(
             _uiState.update { it.copy(appIconVariant = appearancePreferencesStore.loadAppIconVariant()) }
             _uiState.update { it.copy(themeStyle = appearancePreferencesStore.loadThemeStyle()) }
             _uiState.update { it.copy(themeMode = appearancePreferencesStore.loadThemeMode()) }
+            val appearance = appearancePreferencesStore.observeThemeSettings().first()
+            _uiState.update { it.copy(typography = appearance.typography, hideStatusBar = appearance.hideStatusBar) }
             _uiState.update { it.copy(phosphorGlow = appearancePreferencesStore.loadPhosphorGlow()) }
             _uiState.update { it.copy(terminalScanlines = appearancePreferencesStore.loadTerminalScanlines()) }
             val initials = appearancePreferencesStore.loadUserInitials()
@@ -110,6 +116,20 @@ class SettingsViewModel(
     fun setThemeMode(mode: com.hermex.android.core.storage.HermexThemeMode) {
         _uiState.update { it.copy(themeMode = mode) }
         viewModelScope.launch { appearancePreferencesStore.setThemeMode(mode) }
+    }
+
+    fun setHideStatusBar(hidden: Boolean) {
+        _uiState.update { it.copy(hideStatusBar = hidden) }
+        viewModelScope.launch { appearancePreferencesStore.setHideStatusBar(hidden) }
+    }
+
+    fun setFont(font: HermexFont) = setTypography(_uiState.value.typography.copy(font = font))
+
+    fun setFontSize(size: HermexFontSize) = setTypography(_uiState.value.typography.copy(size = size))
+
+    private fun setTypography(typography: HermexTypographySettings) {
+        _uiState.update { it.copy(typography = typography) }
+        viewModelScope.launch { appearancePreferencesStore.setTypography(typography) }
     }
 
     fun setPhosphorGlow(enabled: Boolean) {
