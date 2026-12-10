@@ -33,7 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import com.hermex.android.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,22 +64,22 @@ fun HermexDrawerContent(
     headerLogoColor: HeaderLogoColor = HeaderLogoColor.DEFAULT,
     modifier: Modifier = Modifier,
 ) {
-    ModalDrawerSheet(
+    Surface(
         modifier = modifier,
-        drawerContainerColor = Color.Black,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.87f),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column {
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = "Hermex",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = headerLogoColor.toComposeColor(),
-                    modifier = Modifier.padding(start = 20.dp, top = 32.dp, bottom = 24.dp),
+                Icon(
+                    painterResource(R.drawable.hermes_lady),
+                    contentDescription = "Hermes",
+                    tint = headerLogoColor.toComposeColor(),
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp).size(24.dp),
                 )
                 DrawerNavItem(
                     icon = Icons.Filled.Forum,
@@ -110,12 +112,6 @@ fun HermexDrawerContent(
                     onClick = { onNavItemSelected(SessionListNavItem.INSIGHTS) },
                 )
                 DrawerNavItem(
-                    icon = Icons.Filled.Person,
-                    label = "Active Profile",
-                    isSelected = selectedNavItem == SessionListNavItem.PROFILES,
-                    onClick = { onNavItemSelected(SessionListNavItem.PROFILES) },
-                )
-                DrawerNavItem(
                     icon = Icons.AutoMirrored.Filled.List,
                     label = "Projects",
                     isSelected = selectedNavItem == SessionListNavItem.PROJECTS,
@@ -140,7 +136,7 @@ fun HermexDrawerContent(
                         Text(
                             text = session.title ?: "Untitled",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -155,7 +151,7 @@ fun HermexDrawerContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -239,7 +235,7 @@ private fun DrawerNavItem(
                 else Color.Transparent
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -253,7 +249,7 @@ private fun DrawerNavItem(
             text = label,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Medium,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White,
+            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

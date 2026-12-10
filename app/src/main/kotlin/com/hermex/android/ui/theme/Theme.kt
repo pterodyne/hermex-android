@@ -177,8 +177,7 @@ private val LightColors = lightColorScheme(
 // phosphor green on near-black in dark mode, dark green on mint paper in light mode.
 
 private val TerminalPhosphor = Color(0xFF3DFF78)
-private val TerminalText = Color(0xFFB6FFC4)
-private val TerminalDimText = Color(0xFF5E9C6E)
+private val TerminalText = Color(0xFF00FF00)
 private val TerminalSurface = Color(0xFF0A120C)
 private val TerminalSurfaceHigh = Color(0xFF142018)
 private val TerminalSurfaceHighest = Color(0xFF1B2B20)
@@ -188,7 +187,7 @@ private val TerminalDarkColors = darkColorScheme(
     primary = TerminalPhosphor,
     onPrimary = Color.Black,
     primaryContainer = Color(0xFF0E3B1E),
-    onPrimaryContainer = Color(0xFFB8FFCE),
+    onPrimaryContainer = TerminalText,
     secondary = Color(0xFF66FFAA),
     onSecondary = Color.Black,
     secondaryContainer = Color(0xFF123B26),
@@ -202,7 +201,7 @@ private val TerminalDarkColors = darkColorScheme(
     surface = TerminalSurface,
     onSurface = TerminalText,
     surfaceVariant = TerminalSurfaceHighest,
-    onSurfaceVariant = TerminalDimText,
+    onSurfaceVariant = TerminalText,
     surfaceContainerLowest = Color(0xFF000000),
     surfaceContainerLow = Color(0xFF050B06),
     surfaceContainer = TerminalSurface,

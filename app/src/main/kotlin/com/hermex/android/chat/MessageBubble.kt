@@ -71,6 +71,7 @@ fun MessageBubble(
      * callers gate applicability rather than this composable guessing from [message] alone. */
     onEdit: (() -> Unit)? = null,
     onRegenerate: (() -> Unit)? = null,
+    onBodyTap: () -> Unit = {},
 ) {
     val isUser = message.role == "user"
     val displayContent = stripAttachedFilesMarker(message.content)
@@ -78,7 +79,7 @@ fun MessageBubble(
     val context = LocalContext.current
     var showImageViewer by remember { mutableStateOf<String?>(null) }
     val copyOnLongClick = Modifier.combinedClickable(
-        onClick = {},
+        onClick = onBodyTap,
         onLongClick = {
             clipboardManager.setText(AnnotatedString(copyableTextFor(message)))
             Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()

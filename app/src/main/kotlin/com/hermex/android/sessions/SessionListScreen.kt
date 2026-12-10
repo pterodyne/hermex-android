@@ -21,22 +21,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
+import com.hermex.android.ui.theme.CompactDrawerButton
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,6 +40,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.painterResource
+import com.hermex.android.R
+import com.hermex.android.profiles.ProfilesViewModel
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -68,19 +71,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import androidx.compose.foundation.layout.widthIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hermex.android.core.network.dto.SessionSummary
 import com.hermex.android.core.notifications.HermexNotificationRoutes
+import com.hermex.android.navigation.LocalHermexDrawerOpener
+import com.hermex.android.ui.theme.HermexColors
 import com.hermex.android.ui.theme.HermexErrorBanner
 import com.hermex.android.ui.theme.HermexRadii
 import com.hermex.android.ui.theme.HermexSpacing
@@ -90,11 +90,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.window.PopupPositionProvider
 
 /**
  * Identifies one of the leading nav rows for selected-state highlighting in the wide-layout left
@@ -130,78 +125,87 @@ fun SessionListScreen(
     // "selected" there, matching today's behavior exactly.
     selectedNavItem: SessionListNavItem? = null,
     selectedSessionId: String? = null,
+    profilesViewModel: ProfilesViewModel,
+    onProfileSelected: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var isSearchActive by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
+    val openDrawer = LocalHermexDrawerOpener.current
 
     LaunchedEffect(isSearchActive) {
         if (isSearchActive) searchFocusRequester.requestFocus()
     }
 
     Scaffold(
-    modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    if (isSearchActive) {
-                        TextField(
-                            value = uiState.searchQuery,
-                            onValueChange = viewModel::onSearchQueryChanged,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(searchFocusRequester),
-                            placeholder = { Text("Search sessions") },
-                            leadingIcon = {
+        modifier = modifier,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        if (isSearchActive) {
+                            TextField(
+                                value = uiState.searchQuery,
+                                onValueChange = viewModel::onSearchQueryChanged,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(searchFocusRequester),
+                                placeholder = { Text("Search sessions") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.Search,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(percent = 50),
+                                colors = TextFieldDefaults.colors(
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                ),
+                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CompactDrawerButton(onClick = openDrawer)
                                 Icon(
-                                    Icons.Filled.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    painterResource(R.drawable.hermes_lady),
+                                    contentDescription = "Hermes",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = uiState.headerLogoColor.toComposeColor(),
                                 )
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(percent = 50),
-                            colors = TextFieldDefaults.colors(
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                            ),
-                        )
-                    } else {
-                        // Minimal top bar: title only. Section navigation moved to the
-                        // bottom toolbar below (the hamburger/drawer it opened is no longer
-                        // reachable from home -- sub-screens keep theirs).
-                        Text(
-                            text = "Hermex",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = uiState.headerLogoColor.toComposeColor(),
-                        )
-                    }
-                },
-                actions = {
-                    if (isSearchActive) {
-                        IconButton(onClick = {
-                            isSearchActive = false
-                            viewModel.onSearchQueryChanged("")
-                        }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Close search")
+                            }
                         }
-                    } else {
-                        // Refresh removed: pull-to-refresh below covers it. Settings moved to
-                        // the bottom toolbar. Search stays -- it has no other entry point.
-                        IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Filled.Search, contentDescription = "Search sessions")
+                    },
+                    actions = {
+                        if (isSearchActive) {
+                            IconButton(onClick = {
+                                isSearchActive = false
+                                viewModel.onSearchQueryChanged("")
+                            }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Close search")
+                            }
+                        } else {
+                            // Reuses the existing refresh() call that already backs pull-to-refresh
+                            // below -- no new ViewModel/API surface needed for this action.
+                            IconButton(onClick = viewModel::refresh) {
+                                Icon(Icons.Filled.Refresh, contentDescription = "Refresh sessions")
+                            }
+                            IconButton(onClick = { isSearchActive = true }) {
+                                Icon(Icons.Filled.Search, contentDescription = "Search sessions")
+                            }
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(Icons.Filled.AccountCircle, contentDescription = "Settings")
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            )
-        },
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                )
+            },
             floatingActionButton = {
                 // BoxWithConstraints reports the width Scaffold gives this slot (effectively the
                 // screen width), so narrow devices fall back to an icon-only pill rather than
@@ -215,18 +219,24 @@ fun SessionListScreen(
                             .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.CenterEnd,
                     ) {
+                        Box(Modifier.align(Alignment.CenterStart)) {
+                            ProfileQuickPicker(profilesViewModel, onSelected = {
+                                viewModel.refresh()
+                                onProfileSelected()
+                            })
+                        }
                         if (useCompactFab) {
                             FloatingActionButton(
                                 onClick = onNewChat,
                                 shape = RoundedCornerShape(HermexRadii.Dialog),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = Color.White,
+                                contentColor = Color.Black,
                             ) {
                                 if (uiState.isCreatingSession) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(24.dp),
                                         strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        color = Color.Black,
                                     )
                                 } else {
                                     Icon(Icons.Filled.Edit, contentDescription = "New chat")
@@ -236,14 +246,14 @@ fun SessionListScreen(
                             ExtendedFloatingActionButton(
                                 onClick = onNewChat,
                                 shape = RoundedCornerShape(HermexRadii.Dialog),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = Color.White,
+                                contentColor = Color.Black,
                                 icon = {
                                     if (uiState.isCreatingSession) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(20.dp),
                                             strokeWidth = 2.dp,
-                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            color = Color.Black,
                                         )
                                     } else {
                                         Icon(Icons.Filled.Edit, contentDescription = null)
@@ -254,19 +264,6 @@ fun SessionListScreen(
                         }
                     }
                 }
-            },
-            bottomBar = {
-                HermexBottomToolbar(
-                    onNewChat = { viewModel.createSession(onOpenSession) },
-                    onOpenTasks = onOpenTasks,
-                    onOpenSkills = onOpenSkills,
-                    onOpenMemory = onOpenMemory,
-                    onOpenInsights = onOpenInsights,
-                    onOpenProjects = onOpenProjects,
-                    onOpenProfiles = onOpenProfiles,
-                    onOpenSettings = onOpenSettings,
-                    modifier = Modifier.navigationBarsPadding(),
-                )
             },
         ) { innerPadding ->
             SessionListBody(
@@ -564,197 +561,38 @@ private fun sessionDateBucket(epochSeconds: Double): String {
     }
 }
 
-/**
- * Home bottom toolbar: five icon buttons replacing the old top hamburger + drawer as the home
- * screen's navigation surface. Tapping an icon pops up that section's options *above* the icon
- * (there is no room below the bar); only one menu is open at a time, and tapping the open
- * icon's button again closes it.
- */
 @Composable
-private fun HermexBottomToolbar(
-    onNewChat: () -> Unit,
-    onOpenTasks: () -> Unit,
-    onOpenSkills: () -> Unit,
-    onOpenMemory: () -> Unit,
-    onOpenInsights: () -> Unit,
-    onOpenProjects: () -> Unit,
-    onOpenProfiles: () -> Unit,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var openSection by remember { mutableStateOf<ToolbarSection?>(null) }
-    fun select(action: () -> Unit): () -> Unit = {
-        openSection = null
-        action()
-    }
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.background,
-        tonalElevation = 0.dp,
-    ) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-            ) {
-                ToolbarMenuButton(
-                    section = ToolbarSection.CHAT,
-                    icon = Icons.Filled.Forum,
-                    openSection = openSection,
-                    onToggle = { openSection = if (openSection == ToolbarSection.CHAT) null else ToolbarSection.CHAT },
-                    onMenuDismiss = { openSection = null },
-                    modifier = Modifier.weight(1f),
-                    anchorAlignment = Alignment.Start,
-                ) {
-                    ToolbarMenuItem("New Chat", Icons.Filled.Edit, select(onNewChat))
-                }
-                ToolbarMenuButton(
-                    section = ToolbarSection.TASKS,
-                    icon = Icons.Filled.DateRange,
-                    openSection = openSection,
-                    onToggle = { openSection = if (openSection == ToolbarSection.TASKS) null else ToolbarSection.TASKS },
-                    onMenuDismiss = { openSection = null },
-                    modifier = Modifier.weight(1f),
-                    anchorAlignment = Alignment.Start,
-                ) {
-                    ToolbarMenuItem("Tasks", Icons.Filled.DateRange, select(onOpenTasks))
-                }
-                ToolbarMenuButton(
-                    section = ToolbarSection.TOOLS,
-                    icon = Icons.Filled.Build,
-                    openSection = openSection,
-                    onToggle = { openSection = if (openSection == ToolbarSection.TOOLS) null else ToolbarSection.TOOLS },
-                    onMenuDismiss = { openSection = null },
-                    modifier = Modifier.weight(1f),
-                    anchorAlignment = Alignment.Start,
-                ) {
-                    ToolbarMenuItem("Skills", Icons.Filled.Build, select(onOpenSkills))
-                    ToolbarMenuItem("Memory", Icons.Filled.Face, select(onOpenMemory))
-                    ToolbarMenuItem("Insights", Icons.Filled.Info, select(onOpenInsights))
-                }
-                ToolbarMenuButton(
-                    section = ToolbarSection.WORKSPACES,
-                    icon = Icons.Filled.Folder,
-                    openSection = openSection,
-                    onToggle = { openSection = if (openSection == ToolbarSection.WORKSPACES) null else ToolbarSection.WORKSPACES },
-                    onMenuDismiss = { openSection = null },
-                    modifier = Modifier.weight(1f),
-                    anchorAlignment = Alignment.End,
-                ) {
-                    ToolbarMenuItem("Projects", Icons.AutoMirrored.Filled.List, select(onOpenProjects))
-                    ToolbarMenuItem("Profiles", Icons.Filled.Person, select(onOpenProfiles))
-                }
-                ToolbarMenuButton(
-                    section = ToolbarSection.SETTINGS,
-                    icon = Icons.Filled.Settings,
-                    openSection = openSection,
-                    onToggle = { openSection = if (openSection == ToolbarSection.SETTINGS) null else ToolbarSection.SETTINGS },
-                    onMenuDismiss = { openSection = null },
-                    modifier = Modifier.weight(1f),
-                    anchorAlignment = Alignment.End,
-                ) {
-                    ToolbarMenuItem("Settings", Icons.Filled.Settings, select(onOpenSettings))
+private fun ProfileQuickPicker(viewModel: ProfilesViewModel, onSelected: () -> Unit) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        SmallFloatingActionButton(onClick = { if (state.switchingTo == null) expanded = !expanded }) {
+            if (state.switchingTo != null) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Filled.AccountCircle, contentDescription = "Switch profile")
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 320.dp)) {
+            when {
+                state.isLoading -> DropdownMenuItem(text = { Text("Loading profiles…") }, onClick = {}, enabled = false)
+                state.errorMessage != null -> DropdownMenuItem(text = { Text("${state.errorMessage} Tap to retry.") }, onClick = viewModel::load)
+                state.profiles.isEmpty() -> DropdownMenuItem(text = { Text("No profiles available") }, onClick = viewModel::load)
+                else -> state.profiles.forEach { profile ->
+                    val name = profile.normalizedName ?: return@forEach
+                    DropdownMenuItem(
+                        text = { Text(if (name == state.activeName) "✓ ${profile.displayName}" else profile.displayName) },
+                        enabled = state.switchingTo == null,
+                        onClick = {
+                            viewModel.switchTo(name) {
+                                expanded = false
+                                onSelected()
+                            }
+                        },
+                    )
                 }
             }
         }
-    }
-}
-
-private enum class ToolbarSection(val label: String) {
-    CHAT("Chat"), TASKS("Tasks"), TOOLS("Tools"), WORKSPACES("Workspaces"), SETTINGS("Settings"),
-}
-
-@Composable
-private fun ToolbarMenuButton(
-    section: ToolbarSection,
-    icon: ImageVector,
-    openSection: ToolbarSection?,
-    onToggle: () -> Unit,
-    onMenuDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    // Left-anchored menus grow rightward (safe for the left/center icons); right-anchored
-    // ones grow leftward (safe for the two rightmost icons, which would otherwise clip the
-    // screen edge on a ~500dp-wide display).
-    anchorAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    menuContent: @Composable ColumnScope.() -> Unit,
-) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        IconButton(onClick = onToggle) {
-            Icon(
-                icon,
-                contentDescription = section.label,
-                tint = if (openSection == section) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (openSection == section) {
-            val gapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
-            val positionProvider = remember(anchorAlignment, gapPx) {
-                object : PopupPositionProvider {
-                    override fun calculatePosition(
-                        anchorBounds: IntRect,
-                        windowSize: IntSize,
-                        layoutDirection: LayoutDirection,
-                        popupContentSize: IntSize,
-                    ): IntOffset {
-                        val x = anchorBounds.left + anchorAlignment.align(
-                            popupContentSize.width, anchorBounds.width, layoutDirection,
-                        )
-                        val y = anchorBounds.top - popupContentSize.height - gapPx
-                        return IntOffset(
-                            x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
-                            y.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),
-                        )
-                    }
-                }
-            }
-            Popup(
-                popupPositionProvider = positionProvider,
-                onDismissRequest = onMenuDismiss,
-                properties = PopupProperties(focusable = true),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tonalElevation = 3.dp,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(min = 160.dp)
-                            .padding(vertical = 8.dp),
-                    ) {
-                        menuContent()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolbarMenuItem(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.titleSmall)
     }
 }

@@ -53,6 +53,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -158,6 +160,7 @@ fun ChatComposer(
     attachmentState: ChatComposerAttachmentState,
     actions: ChatComposerActions,
     modifier: Modifier = Modifier,
+    inputFocusRequester: FocusRequester? = null,
 ) {
     // enableEdgeToEdge() (MainActivity) draws the app behind the system navigation bar. The dock's
     // tonal background is allowed to extend all the way to the physical bottom edge (behind
@@ -293,7 +296,9 @@ fun ChatComposer(
                                     showCommandPicker = false
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).then(
+                                inputFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier,
+                            ),
                             placeholder = { Text("Message Hermex…") },
                             enabled = composerState.isTextFieldEnabled,
                             maxLines = 5,
@@ -690,4 +695,3 @@ private fun ModelSelectorButton(
         }
     }
 }
-

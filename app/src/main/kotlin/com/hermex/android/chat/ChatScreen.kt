@@ -4,7 +4,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.DragInteraction
+import com.hermex.android.ui.theme.CompactDrawerButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +42,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -140,6 +151,21 @@ fun ChatScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
+    var threadMode by rememberSaveable(sessionId) { mutableStateOf(ThreadMode.COMPOSING) }
+    val composerFocus = remember { FocusRequester() }
+    var focusComposer by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun changeThreadMode(mode: ThreadMode) {
+        if (mode == threadMode) return
+        focusComposer = mode == ThreadMode.COMPOSING
+        if (!focusComposer) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+        threadMode = mode
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -154,9 +180,7 @@ fun ChatScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { openDrawer() }) {
-                        Icon(Icons.Filled.Menu, contentDescription = "Open menu")
-                    }
+                    CompactDrawerButton(onClick = openDrawer)
                 },
                 actions = {
                     IconButton(onClick = onOpenWorkspace) {
@@ -216,25 +240,38 @@ fun ChatScreen(
                     modifier = Modifier.padding(start = 16.dp, bottom = 4.dp),
                 )
             }
-            ChatComposer(
-                composerState = ChatComposerState.from(uiState),
-                profileSelectorState = ChatComposerProfileSelectorState.from(uiState),
-                modelSelectorState = ChatComposerModelSelectorState.from(uiState),
-                attachmentState = ChatComposerAttachmentState.from(uiState),
-                actions = ChatComposerActions(
-                    onTextChanged = viewModel::onComposerTextChanged,
-                    // TtftTracer.start() lives inside ChatViewModel.sendMessage() itself (not
-                    // here) so regenerate/retryLastMessage, which call sendMessage() directly,
-                    // re-arm the same trace instead of reusing stale timing state.
-                    onSend = viewModel::sendMessage,
-                    onStop = viewModel::cancelStream,
-                    onSelectProfile = viewModel::selectProfile,
-                    onOpenModelPicker = viewModel::refreshModelCatalogForPickerOpen,
-                    onSelectModel = viewModel::selectComposerModel,
-                    onAttachFile = viewModel::uploadAttachment,
-                    onRemoveAttachment = viewModel::removePendingAttachment,
-                ),
-            )
+            AnimatedVisibility(
+                visible = threadMode == ThreadMode.COMPOSING,
+                enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+            ) {
+                ChatComposer(
+                    inputFocusRequester = composerFocus,
+                    composerState = ChatComposerState.from(uiState),
+                    profileSelectorState = ChatComposerProfileSelectorState.from(uiState),
+                    modelSelectorState = ChatComposerModelSelectorState.from(uiState),
+                    attachmentState = ChatComposerAttachmentState.from(uiState),
+                    actions = ChatComposerActions(
+                        onTextChanged = viewModel::onComposerTextChanged,
+                        // TtftTracer.start() lives inside ChatViewModel.sendMessage() itself (not
+                        // here) so regenerate/retryLastMessage, which call sendMessage() directly,
+                        // re-arm the same trace instead of reusing stale timing state.
+                        onSend = viewModel::sendMessage,
+                        onStop = viewModel::cancelStream,
+                        onSelectProfile = viewModel::selectProfile,
+                        onOpenModelPicker = viewModel::refreshModelCatalogForPickerOpen,
+                        onSelectModel = viewModel::selectComposerModel,
+                        onAttachFile = viewModel::uploadAttachment,
+                        onRemoveAttachment = viewModel::removePendingAttachment,
+                    ),
+                )
+                LaunchedEffect(focusComposer, uiState.isSending, uiState.isStreaming) {
+                    if (focusComposer && !uiState.isSending && !uiState.isStreaming && composerFocus.requestFocus()) {
+                        keyboard?.show()
+                        focusComposer = false
+                    }
+                }
+            }
         },
     ) { innerPadding ->
         Column(
@@ -311,7 +348,10 @@ fun ChatScreen(
                         var userIsScrolling = false
                         launch {
                             listState.interactionSource.interactions.collect { interaction ->
-                                if (interaction is DragInteraction.Start) userIsScrolling = true
+                                if (interaction is DragInteraction.Start) {
+                                    userIsScrolling = true
+                                    changeThreadMode(threadMode.onUserDrag())
+                                }
                             }
                         }
                         launch {
@@ -393,10 +433,13 @@ fun ChatScreen(
                     // and interleave rather than always rendering every tool call after every
                     // message regardless of which turn it actually happened in.
                     val toolCallsByAnchor = uiState.activeToolCalls.groupBy { it.anchorMessageCount }
+                    val messageKeys = remember(uiState.messages) { threadMessageKeys(uiState.messages) }
 
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().pointerInput(sessionId) {
+                            detectTapGestures(onTap = { changeThreadMode(threadMode.onTranscriptTap()) })
+                        },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -406,17 +449,18 @@ fun ChatScreen(
                         val canMutateHistory = !uiState.isSending && !uiState.isStreaming
                         uiState.messages.forEachIndexed { index, message ->
                             toolCallsByAnchor[index]?.forEach { toolCall ->
-                                item(key = toolCall.stableId) {
+                                item(key = "live-tool:${toolCall.stableId}") {
                                     ToolCallCard(toolCall, initiallyExpanded = uiState.expandToolCallsByDefault)
                                 }
                             }
                             val historicalToolCall = message.toHistoricalToolCallUi()
-                            item(key = message.stableId) {
+                            item(key = messageKeys[index]) {
                                 if (historicalToolCall != null) {
                                     ToolCallCard(historicalToolCall, initiallyExpanded = uiState.expandToolCallsByDefault)
                                 } else {
                                     MessageBubble(
                                         message = message,
+                                        onBodyTap = { changeThreadMode(threadMode.onTranscriptTap()) },
                                         sessionId = sessionId,
                                         serverBaseUrl = serverBaseUrl,
                                         onEdit = if (canMutateHistory && message.role == "user") {
@@ -439,7 +483,7 @@ fun ChatScreen(
                         // The current, not-yet-finalized turn's tool calls: anchored at the index
                         // the eventual finalized reply will occupy, i.e. messages.size right now.
                         toolCallsByAnchor[uiState.messages.size]?.forEach { toolCall ->
-                            item(key = toolCall.stableId) {
+                            item(key = "live-tool:${toolCall.stableId}") {
                                 ToolCallCard(toolCall, initiallyExpanded = uiState.expandToolCallsByDefault)
                             }
                         }

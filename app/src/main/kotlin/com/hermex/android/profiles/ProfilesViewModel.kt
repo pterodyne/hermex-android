@@ -50,8 +50,14 @@ class ProfilesViewModel(
         _uiState.update { it.copy(searchQuery = value) }
     }
 
-    fun switchTo(name: String) {
-        if (name == _uiState.value.activeName || _uiState.value.switchingTo != null) return
+    fun switchTo(name: String) = switchTo(name) {}
+
+    fun switchTo(name: String, onSwitched: () -> Unit) {
+        if (_uiState.value.switchingTo != null || _uiState.value.isLoading) return
+        if (name == _uiState.value.activeName) {
+            onSwitched()
+            return
+        }
         viewModelScope.launch {
             val api = authRepository.apiForActiveServer()
             if (api == null) {
@@ -71,6 +77,7 @@ class ProfilesViewModel(
                             activeName = response.active ?: name,
                         )
                     }
+                    onSwitched()
                 }
             } catch (e: ApiError) {
                 _uiState.update { it.copy(switchingTo = null, errorMessage = e.message ?: "Could not switch profile.") }

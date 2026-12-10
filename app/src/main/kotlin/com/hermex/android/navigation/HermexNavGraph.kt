@@ -1,8 +1,6 @@
 package com.hermex.android.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,11 +19,16 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +85,6 @@ import com.hermex.android.workspace.WorkspaceViewModel
 import java.net.URLDecoder
 import java.net.URLEncoder
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 val LocalHermexDrawerOpener = compositionLocalOf<() -> Unit> { {} }
 
@@ -175,14 +174,10 @@ fun HermexNavGraph(
     }
 
     val navController = rememberNavController()
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val drawerScope = rememberCoroutineScope()
-
-    BackHandler(enabled = drawerState.isOpen) {
-        drawerScope.launch { drawerState.close() }
-    }
+    var menuOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(authState) {
+        menuOpen = false
         val target = if (authState is AuthState.LoggedIn) Routes.SESSION_LIST else Routes.ONBOARDING
         if (navController.currentDestination?.route != target) {
             navController.navigate(target) {
@@ -282,8 +277,10 @@ fun HermexNavGraph(
                 if (isWideLayout) {
                     SessionListPlaceholder(modifier = Modifier.fillMaxSize())
                 } else {
+                    val profiles: ProfilesViewModel = viewModel(factory = appContainer.profilesViewModelFactory())
                     SessionListScreen(
                         viewModel = viewModel,
+                        profilesViewModel = profiles,
                         onOpenSession = onOpenSession,
                         onOpenSkills = onOpenSkills,
                         onOpenMemory = onOpenMemory,
@@ -579,30 +576,31 @@ fun HermexNavGraph(
     }
 
     val isLoggedIn = authState is AuthState.LoggedIn
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        gesturesEnabled = true,
-        scrimColor = Color.Black.copy(alpha = 0.5f),
-        drawerContent = {
-            if (isLoggedIn) {
+    Box(Modifier.fillMaxSize()) {
+        if (isLoggedIn && menuOpen) {
+            val statusBars = WindowInsets.statusBars
+            val offset = with(LocalDensity.current) {
+                IntOffset(8.dp.roundToPx(), statusBars.getTop(this) + 48.dp.roundToPx())
+            }
+            Popup(
+                alignment = Alignment.TopStart,
+                offset = offset,
+                onDismissRequest = { menuOpen = false },
+                properties = PopupProperties(focusable = true),
+            ) {
                 val sessionListViewModel: SessionListViewModel = viewModel(factory = appContainer.sessionListViewModelFactory())
                 val sessionListUiState by sessionListViewModel.uiState.collectAsStateWithLifecycle()
                 val store = remember { com.hermex.android.core.storage.DataStoreAppearancePreferencesStore(appContainer.context) }
                 var userInitials by remember {
-                    mutableStateOf(kotlinx.coroutines.runBlocking { store.loadUserInitials() })
+                    mutableStateOf<String?>(null)
                 }
-                LaunchedEffect(drawerState.isOpen) {
-                    if (drawerState.isOpen) {
-                        userInitials = store.loadUserInitials()
-                    }
-                }
-                BoxWithConstraints {
+                LaunchedEffect(store) { userInitials = store.loadUserInitials() }
                     HermexDrawerContent(
-                        modifier = Modifier.width(maxWidth * 0.80f),
+                        modifier = Modifier.width(224.dp).heightIn(max = 380.dp),
                         uiState = sessionListUiState,
                         selectedNavItem = null,
                         onNavItemSelected = { item ->
-                            drawerScope.launch { drawerState.close() }
+                            menuOpen = false
                             when (item) {
                                 SessionListNavItem.TASKS -> navController.navigate(Routes.TASKS) { launchSingleTop = true }
                                 SessionListNavItem.SKILLS -> navController.navigate(Routes.SKILLS) { launchSingleTop = true }
@@ -613,15 +611,15 @@ fun HermexNavGraph(
                             }
                         },
                         onOpenSession = { sessionId ->
-                            drawerScope.launch { drawerState.close() }
+                            menuOpen = false
                             navController.navigate(Routes.chat(sessionId))
                         },
                         onOpenSessions = {
-                            drawerScope.launch { drawerState.close() }
+                            menuOpen = false
                             navController.navigate(Routes.SESSION_LIST) { launchSingleTop = true }
                         },
                         onCreateSession = {
-                            drawerScope.launch { drawerState.close() }
+                            menuOpen = false
                             sessionListViewModel.createSession { newSessionId ->
                                 navController.navigate(Routes.chat(newSessionId)) {
                                     popUpTo(Routes.SESSION_LIST) { inclusive = false }
@@ -630,19 +628,15 @@ fun HermexNavGraph(
                             }
                         },
                         onOpenSettings = {
-                            drawerScope.launch { drawerState.close() }
+                            menuOpen = false
                             navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                         },
                         initialText = userInitials,
                         headerLogoColor = sessionListUiState.headerLogoColor,
                     )
-                }
             }
-        },
-    ) {
-        CompositionLocalProvider(LocalHermexDrawerOpener provides {
-            drawerScope.launch { drawerState.open() }
-        }) {
+        }
+        CompositionLocalProvider(LocalHermexDrawerOpener provides { menuOpen = !menuOpen }) {
             if (isWideLayout && authState is AuthState.LoggedIn) {
                 // Composition order vs. visual order, and why they're deliberately decoupled here:
                 //
@@ -720,8 +714,14 @@ fun HermexNavGraph(
                                 ?.arguments?.getString("sessionId")
                                 ?.let { URLDecoder.decode(it, "UTF-8") }
 
+                            val profiles: ProfilesViewModel = viewModel(
+                                viewModelStoreOwner = sessionListEntry,
+                                factory = appContainer.profilesViewModelFactory(),
+                            )
                             SessionListScreen(
                                 viewModel = leftPaneViewModel,
+                                profilesViewModel = profiles,
+                                onProfileSelected = { navController.popBackStack(Routes.SESSION_LIST, false) },
                                 onOpenSession = onOpenSession,
                                 onOpenSkills = onOpenSkills,
                                 onOpenMemory = onOpenMemory,
