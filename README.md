@@ -245,11 +245,23 @@ certificate). Never commit signing material.
 - `API_CONTRACT.md`, `SIGNING.md`, `CHANGELOG.md`,
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 
-## Screenshots
+## Square Screen Preview screenshots
 
-Current device captures from SM-S721U running v0.12.6-preview (versionCode 31).
-All images are raw 1080×2340 native screenshots taken directly from the installed
-release APK via ADB — not from a debug build, and not fabricated or sanitized.
+Captured from the [published debug APK](https://github.com/pterodyne/hermex-android/releases/tag/v1.0.0-square-preview.1) on an Android emulator at **1080×1080**, using fictional sessions on a local demo backend. These are native screenshots, not renders or photographs of a physical keyboard phone. See the [changelog](CHANGELOG.md#v100-square-preview1--square-screen-preview) for the full list of changes.
+
+| Sessions (Aurora) | Compact menu | Floating profile picker |
+| --- | --- | --- |
+| ![Aurora sessions with New Chat and profile buttons](release-artifacts/screenshots/square-preview/sessions.png) | ![Translucent system menu over the session list](release-artifacts/screenshots/square-preview/menu.png) | ![Profile picker with Default, dev, and radio profiles](release-artifacts/screenshots/square-preview/profiles.png) |
+
+| Chat (Aurora) | Chat (Terminal Amber) | Appearance settings |
+| --- | --- | --- |
+| ![Aurora chat with a sample code block and composer](release-artifacts/screenshots/square-preview/chat.png) | ![Terminal Amber chat with amber text on black](release-artifacts/screenshots/square-preview/amber-chat.png) | ![Appearance settings with the Fullscreen toggle](release-artifacts/screenshots/square-preview/appearance.png) |
+
+[See the theme picker](release-artifacts/screenshots/square-preview/themes.png).
+
+## Earlier phone screenshots (v0.12.6-preview)
+
+Historical 1080×2340 captures from an SM-S721U. These show the upstream preview and do not reflect the Square Screen Preview UI.
 
 ### Sessions and chat
 

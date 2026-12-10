@@ -1,4 +1,32 @@
-# Hermex Android v1.0.0
+# Hermex Android changelog
+
+## v1.0.0-square-preview.1 — Square Screen Preview
+
+[GitHub release and debug APK](https://github.com/pterodyne/hermex-android/releases/tag/v1.0.0-square-preview.1)
+
+Experimental, 100% AI-coded fork update for square-screen Android phones with physical keyboards. **Use at your own risk.** Provided as is, without warranty, express or implied.
+
+### Navigation and reading
+
+- Replaced the full-height drawer with a compact, translucent menu that does not dim the rest of the screen.
+- Added a floating profile picker that switches directly to the selected profile and refreshes the session list while keeping New Chat available.
+- The composer fades out during user scrolling and returns when the drag and fling settle, without opening the keyboard. Tapping can bring it back earlier; drafts and long-press to copy are preserved.
+- Added optional Fullscreen. The status bar remains visible by default, with icons styled for the active palette; a top-edge swipe can reveal it temporarily in fullscreen.
+
+### Themes and branding
+
+- Added Aurora (the default without a saved selection), Ember, and Glacier. Kept Classic and saved theme choices, and System, Light, and Dark modes for non-terminal themes.
+- Added green, amber, and white phosphor Terminal themes on black, with independently selectable CRT scanlines and phosphor glow.
+- Added font and size settings for the interface and Markdown bodies. Choices include JetBrains Mono, IBM Plex Mono and Serif, and Android system fonts. Size ranges from 85% to 125%; code stays monospace.
+- Replaced the landing title and launcher artwork with the Hermes portrait. The header preserves the original artwork and applies the chosen accent to its border.
+- Updated New Chat, Stop, and related controls to use theme colors. Markdown code blocks and quote accents now follow the active palette, including readable Light-mode code.
+
+### Reliability and distribution
+
+- Fixed duplicate row keys when older chat messages lack unique IDs or timestamps, avoiding a list crash for that case.
+- Published the debug-signed APK and SHA-256 checksum from the public fork’s default branch. [Report reproducible bugs on the fork](https://github.com/pterodyne/hermex-android/issues/new).
+
+## v1.0.0 — Upstream stable release
 
 ## The first stable release
 
