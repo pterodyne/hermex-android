@@ -17,6 +17,7 @@ class DataStoreAppearancePreferencesStore(private val context: Context) : Appear
     private val userInitialsKey = stringPreferencesKey("user_initials")
     private val themeStyleKey = stringPreferencesKey("theme_style")
     private val themeModeKey = stringPreferencesKey("theme_mode")
+    private val phosphorGlowKey = booleanPreferencesKey("terminal_phosphor_glow")
     private val terminalScanlinesKey = booleanPreferencesKey("terminal_scanlines")
 
     override suspend fun loadHeaderLogoColor(): HeaderLogoColor {
@@ -64,6 +65,12 @@ class DataStoreAppearancePreferencesStore(private val context: Context) : Appear
         context.appearancePreferencesDataStore.edit { prefs -> prefs[themeModeKey] = mode.name }
     }
 
+    override suspend fun loadPhosphorGlow(): Boolean = observeThemeSettings().firstOrNull()?.phosphorGlow ?: false
+
+    override suspend fun setPhosphorGlow(enabled: Boolean) {
+        context.appearancePreferencesDataStore.edit { it[phosphorGlowKey] = enabled }
+    }
+
     override suspend fun loadTerminalScanlines(): Boolean {
         return context.appearancePreferencesDataStore.data.firstOrNull()
             ?.get(terminalScanlinesKey) ?: false
@@ -79,6 +86,7 @@ class DataStoreAppearancePreferencesStore(private val context: Context) : Appear
                 style = HermexThemeStyle.fromStoredNameOrDefault(prefs[themeStyleKey]),
                 mode = HermexThemeMode.fromStoredNameOrDefault(prefs[themeModeKey]),
                 scanlines = prefs[terminalScanlinesKey] ?: false,
+                phosphorGlow = prefs[phosphorGlowKey] ?: false,
             )
         }
     }

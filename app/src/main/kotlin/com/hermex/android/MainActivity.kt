@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
                 style = themeSettings.style,
                 themeMode = themeSettings.mode,
                 scanlines = themeSettings.scanlines,
+                phosphorGlow = themeSettings.phosphorGlow,
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

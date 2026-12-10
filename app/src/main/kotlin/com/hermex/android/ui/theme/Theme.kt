@@ -12,11 +12,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import com.hermex.android.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +52,6 @@ object HermexColors {
     val LightTertiaryLabel = Color(0xFFC4C4C6)
     val DarkSeparator = Color(0xFF38383A)
     val UserBubbleDark = Color(0xFF48484A)
-    val CodeBackgroundDark = Color(0xFF0A0D12)
 }
 
 /** Mirrors the design system's `tokens/typography.css` scale (itself mirrored from the iOS app's
@@ -103,15 +109,20 @@ private val HeaderLogoMono = Color(0xFF9E9E9E)
  * stay a `@Composable` read of the current title color (not a fixed constant) so it exactly
  * preserves today's appearance in both light and dark mode, rather than hardcoding one of them. */
 @Composable
-fun HeaderLogoColor.toComposeColor(): Color = when (this) {
-    HeaderLogoColor.DEFAULT -> MaterialTheme.colorScheme.onSurface
-    HeaderLogoColor.BLUE -> HeaderLogoBlue
-    HeaderLogoColor.PURPLE -> HeaderLogoPurple
-    HeaderLogoColor.GREEN -> HeaderLogoGreen
-    HeaderLogoColor.ORANGE -> HeaderLogoOrange
-    HeaderLogoColor.RED -> HermexRed
-    HeaderLogoColor.PINK -> HeaderLogoPink
-    HeaderLogoColor.MONO -> HeaderLogoMono
+fun HeaderLogoColor.toComposeColor(): Color {
+    val color = when (this) {
+        HeaderLogoColor.DEFAULT -> MaterialTheme.colorScheme.onSurface
+        HeaderLogoColor.BLUE -> HeaderLogoBlue
+        HeaderLogoColor.PURPLE -> HeaderLogoPurple
+        HeaderLogoColor.GREEN -> HeaderLogoGreen
+        HeaderLogoColor.ORANGE -> HeaderLogoOrange
+        HeaderLogoColor.RED -> HermexRed
+        HeaderLogoColor.PINK -> HeaderLogoPink
+        HeaderLogoColor.MONO -> HeaderLogoMono
+    }
+    return if (this != HeaderLogoColor.DEFAULT && LocalHermexDarkTheme.current) {
+        lerp(color, Color.White, 0.28f)
+    } else color
 }
 
 private val DarkColors = darkColorScheme(
@@ -254,25 +265,78 @@ data class HermexThemeDef(
     val typography: Typography = HermexTypography,
 )
 
-private val TerminalTypography = Typography(
-    headlineLarge = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 35.sp),
-    headlineMedium = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp),
-    titleMedium = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp),
-    titleSmall = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
-    bodyLarge = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp),
-    bodyMedium = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
-    bodySmall = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
-    labelMedium = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp),
-    labelSmall = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp),
+private val TerminalFont = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
 )
 
+private val TerminalTypography = Typography(
+    headlineLarge = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 35.sp),
+    headlineMedium = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
+    titleLarge = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp),
+    titleMedium = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp),
+    titleSmall = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
+    bodyLarge = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp),
+    bodyMedium = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+    bodySmall = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
+    labelMedium = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp),
+    labelSmall = TextStyle(fontFamily = TerminalFont, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp),
+)
+
+private fun themedPalette(base: ColorScheme, background: Long, foreground: Long, accent: Long, onAccent: Long, secondary: Long): ColorScheme {
+    val ground = Color(background)
+    val ink = Color(foreground)
+    val primary = Color(accent)
+    val secondaryAccent = Color(secondary)
+    fun tint(fraction: Float) = lerp(ground, primary, fraction)
+    return base.copy(
+        background = ground, onBackground = ink, surface = tint(0.04f), onSurface = ink,
+        surfaceVariant = tint(0.12f), onSurfaceVariant = lerp(ink, ground, 0.23f),
+        surfaceContainerLowest = ground, surfaceContainerLow = tint(0.03f),
+        surfaceContainer = tint(0.06f), surfaceContainerHigh = tint(0.09f), surfaceContainerHighest = tint(0.13f),
+        primary = primary, onPrimary = Color(onAccent), primaryContainer = tint(0.17f), onPrimaryContainer = ink,
+        secondary = secondaryAccent, onSecondary = Color(onAccent),
+        secondaryContainer = lerp(ground, secondaryAccent, 0.15f), onSecondaryContainer = ink,
+        tertiary = secondaryAccent, onTertiary = Color(onAccent),
+        tertiaryContainer = lerp(ground, secondaryAccent, 0.18f), onTertiaryContainer = ink,
+        surfaceTint = primary, outline = lerp(ink, ground, 0.50f), outlineVariant = tint(0.22f),
+        inverseSurface = ink, inverseOnSurface = ground,
+    )
+}
+
 val HermexThemes: Map<HermexThemeStyle, HermexThemeDef> = mapOf(
+    HermexThemeStyle.AURORA to HermexThemeDef(
+        "Aurora",
+        themedPalette(LightColors, 0xFFF5F3FF, 0xFF211839, 0xFF51349D, 0xFFFFFFFF, 0xFF006451),
+        themedPalette(DarkColors, 0xFF141021, 0xFFF2EBFF, 0xFFCDB5FF, 0xFF23143D, 0xFF75E4C0),
+    ),
+    HermexThemeStyle.EMBER to HermexThemeDef(
+        "Ember",
+        themedPalette(LightColors, 0xFFFFF3E5, 0xFF362014, 0xFF8B3E21, 0xFFFFFFFF, 0xFF805200),
+        themedPalette(DarkColors, 0xFF211411, 0xFFFFE9D5, 0xFFFFB288, 0xFF351709, 0xFFF0CF79),
+    ),
+    HermexThemeStyle.GLACIER to HermexThemeDef(
+        "Glacier",
+        themedPalette(LightColors, 0xFFEDF7FB, 0xFF112D3A, 0xFF075B7D, 0xFFFFFFFF, 0xFF315998),
+        themedPalette(DarkColors, 0xFF101C27, 0xFFE5F5FF, 0xFF8DDCFA, 0xFF0F2938, 0xFFB7C5FF),
+    ),
     HermexThemeStyle.CLASSIC to HermexThemeDef(
         displayName = HermexThemeStyle.CLASSIC.displayName,
         light = LightColors,
         dark = DarkColors,
+    ),
+    HermexThemeStyle.TERMINAL_AMBER to HermexThemeDef(
+        "Terminal Amber",
+        themedPalette(TerminalLightColors, 0xFFFFF7E7, 0xFF422A0A, 0xFF855000, 0xFFFFFFFF, 0xFF70411A),
+        themedPalette(TerminalDarkColors, 0xFF000000, 0xFFFFC266, 0xFFFFB74D, 0xFF231300, 0xFFFFD892),
+        TerminalTypography,
+    ),
+    HermexThemeStyle.TERMINAL_WHITE to HermexThemeDef(
+        "Terminal White",
+        themedPalette(TerminalLightColors, 0xFFF5F6F8, 0xFF20262B, 0xFF465562, 0xFFFFFFFF, 0xFF445163),
+        themedPalette(TerminalDarkColors, 0xFF000000, 0xFFF1F5FA, 0xFFE4EFFA, 0xFF171C22, 0xFFC4D0DC),
+        TerminalTypography,
     ),
     HermexThemeStyle.TERMINAL to HermexThemeDef(
         displayName = HermexThemeStyle.TERMINAL.displayName,
@@ -282,34 +346,51 @@ val HermexThemes: Map<HermexThemeStyle, HermexThemeDef> = mapOf(
     ),
 )
 
-/** CRT "interlacing" overlay: a 1px dark line every 3px, drawn over the content. On the
- * terminal's black background the lines only dim the luminous green, reproducing the scanline
- * banding of a phosphor display. Kept deliberately faint (alpha 0.07) so text stays readable. */
-private val ScanlineStep = 3
-private val ScanlineAlpha = 0.07f
-
-private fun Modifier.crtScanlines(): Modifier = drawBehind {
-    val stepPx = with(drawContext.density) { ScanlineStep.dp.toPx() }
-    val linePx = with(drawContext.density) { 1.dp.toPx() }
-    var y = linePx / 2f
-    while (y < size.height) {
-        drawLine(
-            color = Color.Black.copy(alpha = ScanlineAlpha),
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = linePx,
-        )
-        y += stepPx
+/** Paint the bands after the app content. A green-tinted band is visible even over pure black. */
+private fun Modifier.crtScanlines(darkTheme: Boolean, phosphor: Color): Modifier = drawWithCache {
+    val step = 4.dp.roundToPx().coerceAtLeast(2)
+    val thickness = 1.dp.roundToPx().coerceIn(1, step - 1)
+    val bands = Path().apply {
+        var y = 0
+        while (y < size.height) {
+            addRect(Rect(0f, y.toFloat(), size.width, minOf(y + thickness.toFloat(), size.height)))
+            y += step
+        }
+    }
+    val tint = if (darkTheme) phosphor.copy(alpha = 0.19f)
+        else phosphor.copy(alpha = 0.14f)
+    onDrawWithContent {
+        drawContent()
+        drawPath(bands, tint)
     }
 }
+
+internal val LocalPhosphorShadow = staticCompositionLocalOf<Shadow?> { null }
+
+private fun Typography.withPhosphor(shadow: Shadow): Typography = copy(
+    headlineLarge = headlineLarge.copy(shadow = shadow),
+    headlineMedium = headlineMedium.copy(shadow = shadow),
+    titleLarge = titleLarge.copy(shadow = shadow),
+    titleMedium = titleMedium.copy(shadow = shadow),
+    titleSmall = titleSmall.copy(shadow = shadow),
+    bodyLarge = bodyLarge.copy(shadow = shadow),
+    bodyMedium = bodyMedium.copy(shadow = shadow),
+    bodySmall = bodySmall.copy(shadow = shadow),
+    labelLarge = labelLarge.copy(shadow = shadow),
+    labelMedium = labelMedium.copy(shadow = shadow),
+    labelSmall = labelSmall.copy(shadow = shadow),
+)
+
+val LocalHermexThemeStyle = staticCompositionLocalOf { HermexThemeStyle.AURORA }
 
 val LocalHermexDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun HermexTheme(
-    style: HermexThemeStyle = HermexThemeStyle.CLASSIC,
+    style: HermexThemeStyle = HermexThemeStyle.AURORA,
     themeMode: HermexThemeMode = HermexThemeMode.SYSTEM,
     scanlines: Boolean = false,
+    phosphorGlow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
@@ -318,17 +399,25 @@ fun HermexTheme(
         HermexThemeMode.DARK -> true
     }
     val def = HermexThemes.getValue(style)
+    val scheme = if (darkTheme) def.dark else def.light
+    val blur = with(LocalDensity.current) { 2.dp.toPx() }
+    val shadow = if (phosphorGlow && style.isTerminal) {
+        Shadow(scheme.primary.copy(alpha = if (darkTheme) 0.46f else 0.25f), blurRadius = blur)
+    } else null
+    val typography = remember(def, shadow) { shadow?.let(def.typography::withPhosphor) ?: def.typography }
     MaterialTheme(
-        colorScheme = if (darkTheme) def.dark else def.light,
-        typography = def.typography,
+        colorScheme = scheme,
+        typography = typography,
     ) {
-        CompositionLocalProvider(LocalHermexDarkTheme provides darkTheme) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                content()
-                if (scanlines && style == HermexThemeStyle.TERMINAL) {
-                    Box(modifier = Modifier.fillMaxSize().crtScanlines())
-                }
-            }
+        CompositionLocalProvider(
+            LocalHermexDarkTheme provides darkTheme,
+            LocalHermexThemeStyle provides style,
+            LocalPhosphorShadow provides shadow,
+        ) {
+            val overlay = if (scanlines && style.isTerminal) {
+                Modifier.crtScanlines(darkTheme, scheme.primary)
+            } else Modifier
+            Box(modifier = Modifier.fillMaxSize().then(overlay)) { content() }
         }
     }
 }

@@ -26,8 +26,9 @@ data class SettingsUiState(
     val notificationsEnabled: Boolean = false,
     val showSubagentSessions: Boolean = true,
     val userInitials: String = "BD",
-    val themeStyle: HermexThemeStyle = HermexThemeStyle.CLASSIC,
+    val themeStyle: HermexThemeStyle = HermexThemeStyle.AURORA,
     val themeMode: HermexThemeMode = HermexThemeMode.SYSTEM,
     /** CRT scanline overlay; only visible with the Terminal theme. */
     val terminalScanlines: Boolean = false,
+    val phosphorGlow: Boolean = false,
 )

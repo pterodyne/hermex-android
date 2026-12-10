@@ -1,5 +1,17 @@
 # Hermex Android
 
+> [!WARNING]
+> **Experimental fork — USE AT YOUR OWN RISK.** The changes in the
+> [experimental branch](https://github.com/pterodyne/hermex-android/tree/feature/theme-and-bottom-toolbar)
+> were **100% AI-coded** and designed for square-screen Android phones with
+> physical keyboards. Other devices and layouts may work, but are not the target.
+> These changes are provided **AS IS**, with no warranty, express or implied.
+> This notice applies to the fork's experimental changes, not the original upstream project.
+>
+> Found a bug you'd like squashed? [Open an issue on this fork](https://github.com/pterodyne/hermex-android/issues/new)
+> with your phone model, Android version, and steps to reproduce. Please redact
+> chat contents, credentials, and private server addresses from logs or screenshots.
+
 Native Android client for self-hosted Hermex/Hermes AI servers.
 
 Hermex Android is a native client for managing client-side server

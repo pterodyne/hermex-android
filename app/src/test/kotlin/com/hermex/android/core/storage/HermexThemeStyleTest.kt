@@ -4,6 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HermexThemeStyleTest {
+    @Test fun `each terminal color supports CRT effects`() {
+        assertEquals(listOf("TERMINAL", "TERMINAL_AMBER", "TERMINAL_WHITE"),
+            HermexThemeStyle.entries.filter { it.name.startsWith("TERMINAL") }.map { it.name })
+    }
+
     @Test
     fun `a valid stored name resolves to the matching style`() {
         assertEquals(HermexThemeStyle.CLASSIC, HermexThemeStyle.fromStoredNameOrDefault("CLASSIC"))
@@ -11,15 +16,15 @@ class HermexThemeStyleTest {
     }
 
     @Test
-    fun `a null stored name falls back to CLASSIC`() {
-        assertEquals(HermexThemeStyle.CLASSIC, HermexThemeStyle.fromStoredNameOrDefault(null))
+    fun `a null stored name falls back to AURORA`() {
+        assertEquals(HermexThemeStyle.AURORA, HermexThemeStyle.fromStoredNameOrDefault(null))
     }
 
     @Test
-    fun `an unrecognized stored name falls back to CLASSIC rather than crashing`() {
-        assertEquals(HermexThemeStyle.CLASSIC, HermexThemeStyle.fromStoredNameOrDefault("PHOSPHOR"))
-        assertEquals(HermexThemeStyle.CLASSIC, HermexThemeStyle.fromStoredNameOrDefault(""))
-        assertEquals(HermexThemeStyle.CLASSIC, HermexThemeStyle.fromStoredNameOrDefault("terminal")) // case-sensitive by design
+    fun `an unrecognized stored name falls back to AURORA rather than crashing`() {
+        assertEquals(HermexThemeStyle.AURORA, HermexThemeStyle.fromStoredNameOrDefault("PHOSPHOR"))
+        assertEquals(HermexThemeStyle.AURORA, HermexThemeStyle.fromStoredNameOrDefault(""))
+        assertEquals(HermexThemeStyle.AURORA, HermexThemeStyle.fromStoredNameOrDefault("terminal")) // case-sensitive by design
     }
 }
 

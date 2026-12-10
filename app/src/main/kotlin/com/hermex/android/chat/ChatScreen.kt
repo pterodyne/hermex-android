@@ -29,7 +29,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,6 +88,8 @@ import com.hermex.android.sessions.RenameSessionDialog
 import com.hermex.android.ui.theme.HermexErrorBanner
 import com.hermex.android.ui.theme.HermexRadii
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,15 +152,15 @@ fun ChatScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-    var threadMode by rememberSaveable(sessionId) { mutableStateOf(ThreadMode.COMPOSING) }
+    var threadMode by remember(sessionId) { mutableStateOf(ThreadMode.COMPOSING) }
     val composerFocus = remember { FocusRequester() }
     var focusComposer by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    fun changeThreadMode(mode: ThreadMode) {
+    fun changeThreadMode(mode: ThreadMode, requestKeyboard: Boolean = mode == ThreadMode.COMPOSING) {
         if (mode == threadMode) return
-        focusComposer = mode == ThreadMode.COMPOSING
-        if (!focusComposer) {
+        focusComposer = requestKeyboard
+        if (mode == ThreadMode.READING) {
             focusManager.clearFocus()
             keyboard?.hide()
         }
@@ -345,23 +346,32 @@ fun ChatScreen(
                     // read as a finished user scroll partway through, flipping stickToBottom off
                     // and aborting the rest of the jump to bottom.
                     LaunchedEffect(listState) {
-                        var userIsScrolling = false
+                        var activeDrag by mutableStateOf<DragInteraction.Start?>(null)
+                        var userScrolled = false
                         launch {
                             listState.interactionSource.interactions.collect { interaction ->
-                                if (interaction is DragInteraction.Start) {
-                                    userIsScrolling = true
-                                    changeThreadMode(threadMode.onUserDrag())
+                                when (interaction) {
+                                    is DragInteraction.Start -> {
+                                        activeDrag = interaction
+                                        userScrolled = true
+                                        changeThreadMode(threadMode.onUserDrag())
+                                    }
+                                    is DragInteraction.Stop -> if (activeDrag == interaction.start) activeDrag = null
+                                    is DragInteraction.Cancel -> if (activeDrag == interaction.start) activeDrag = null
                                 }
                             }
                         }
-                        launch {
-                            snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-                                if (!scrolling && userIsScrolling) {
-                                    userIsScrolling = false
+                        snapshotFlow { activeDrag != null || listState.isScrollInProgress }
+                            .collectLatest { moving ->
+                                if (!moving && userScrolled) {
+                                    // Give consecutive swipes room, and never pop open the IME
+                                    // just because a fling finished.
+                                    delay(350)
                                     stickToBottom = !listState.canScrollForward
+                                    userScrolled = false
+                                    changeThreadMode(ThreadMode.COMPOSING, requestKeyboard = false)
                                 }
                             }
-                        }
                     }
 
                     // A freshly started turn re-pins only if the user is already near the bottom --

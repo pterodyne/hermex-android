@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -370,12 +371,18 @@ fun SettingsScreen(
                         uiState.themeMode.displayName,
                         onClick = { showThemeModePicker = true },
                     )
-                    if (uiState.themeStyle == HermexThemeStyle.TERMINAL) {
+                    if (uiState.themeStyle.isTerminal) {
                         SettingsSwitchRow(
                             label = "Terminal Scanlines",
                             description = "Faint CRT interlacing over the Terminal theme.",
                             checked = uiState.terminalScanlines,
                             onCheckedChange = viewModel::setTerminalScanlines,
+                        )
+                        SettingsSwitchRow(
+                            label = "Phosphor Glow",
+                            description = "A soft halo around terminal text.",
+                            checked = uiState.phosphorGlow,
+                            onCheckedChange = viewModel::setPhosphorGlow,
                         )
                     }
                     SettingsRow(
@@ -664,7 +671,7 @@ private fun ThemeStyleDialog(
         shape = RoundedCornerShape(HermexRadii.Dialog),
         title = { Text("Theme") },
         text = {
-            Column {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 HermexThemeStyle.entries.forEach { style ->
                     val def = HermexThemes.getValue(style)
                     ListItem(
@@ -703,7 +710,12 @@ private fun ThemeStyleDialog(
 }
 
 private fun themeStyleDescription(style: HermexThemeStyle): String = when (style) {
+    HermexThemeStyle.AURORA -> "Indigo with mint accents."
+    HermexThemeStyle.EMBER -> "Copper and warm terracotta."
+    HermexThemeStyle.GLACIER -> "Ice blue and deep slate."
     HermexThemeStyle.CLASSIC -> "Gold accent, standard light and dark."
+    HermexThemeStyle.TERMINAL_AMBER -> "Warm amber phosphor and monospace type."
+    HermexThemeStyle.TERMINAL_WHITE -> "Cool white phosphor and monospace type."
     HermexThemeStyle.TERMINAL -> "Phosphor green on black, monospace type."
 }
 

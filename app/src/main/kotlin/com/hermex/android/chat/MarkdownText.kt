@@ -1,5 +1,11 @@
 package com.hermex.android.chat
 
+import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
+import com.hermex.android.ui.theme.LocalHermexThemeStyle
+import com.hermex.android.ui.theme.markdownCodePalette
+import com.hermex.android.ui.theme.LocalPhosphorShadow
+import com.hermex.android.R
 import android.text.method.LinkMovementMethod
 import android.widget.TextView
 import androidx.compose.material3.MaterialTheme
@@ -10,7 +16,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
-import com.hermex.android.ui.theme.HermexColors
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
@@ -40,23 +45,25 @@ fun MarkdownText(
     val context = LocalContext.current
     val linkColor = MaterialTheme.colorScheme.primary.toArgb()
     val quoteColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f).toArgb()
-    val codeBackgroundColor = HermexColors.CodeBackgroundDark.toArgb()
-    val codeTextColor = MaterialTheme.colorScheme.onSurface.toArgb()
-    val markwon = remember {
+    val code = markdownCodePalette(MaterialTheme.colorScheme)
+    val terminal = LocalHermexThemeStyle.current.isTerminal
+    val shadow = LocalPhosphorShadow.current
+    val terminalFace = remember(context, terminal) {
+        if (terminal) ResourcesCompat.getFont(context, R.font.jetbrains_mono_regular) else null
+    }
+    val markwon = remember(context, code, linkColor, quoteColor, terminalFace) {
         Markwon.builder(context)
             .usePlugin(StrikethroughPlugin.create())
             .usePlugin(TablePlugin.create(context))
             .usePlugin(object : AbstractMarkwonPlugin() {
                 override fun configureTheme(builder: MarkwonTheme.Builder) {
-                    // Un-themed Markwon defaults don't pick up the app's dark palette --
-                    // code/links/quotes rendered as plain text with no visual distinction from
-                    // surrounding prose. HermexColors.CodeBackgroundDark already exists in the
-                    // theme for exactly this (previously unused).
                     builder
-                        .codeTextColor(codeTextColor)
-                        .codeBlockTextColor(codeTextColor)
-                        .codeBackgroundColor(codeBackgroundColor)
-                        .codeBlockBackgroundColor(codeBackgroundColor)
+                        .codeTextColor(code.foreground.toArgb())
+                        .codeBlockTextColor(code.foreground.toArgb())
+                        .codeBackgroundColor(code.background.toArgb())
+                        .codeBlockBackgroundColor(code.background.toArgb())
+                        .codeTypeface(terminalFace ?: Typeface.MONOSPACE)
+                        .codeBlockTypeface(terminalFace ?: Typeface.MONOSPACE)
                         .linkColor(linkColor)
                         .blockQuoteColor(quoteColor)
                 }
@@ -75,6 +82,9 @@ fun MarkdownText(
             }
         },
         update = { textView ->
+            if (shadow == null) textView.setShadowLayer(0f, 0f, 0f, 0)
+            else textView.setShadowLayer(shadow.blurRadius, 0f, 0f, shadow.color.toArgb())
+            textView.typeface = terminalFace ?: Typeface.DEFAULT
             textView.setTextColor(textColor.toArgb())
             markwon.setMarkdown(textView, markdown)
         },

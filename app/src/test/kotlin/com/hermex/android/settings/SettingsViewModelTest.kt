@@ -407,7 +407,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `themeStyle and themeMode default to CLASSIC and SYSTEM when nothing is saved`() = runTest {
+    fun `themeStyle and themeMode default to AURORA and SYSTEM when nothing is saved`() = runTest {
         val repo = loggedInRepository()
         server.enqueue(MockResponse().setBody("""{"version":"v0.51.766"}"""))
         server.enqueue(MockResponse().setBody("""{"default_model":"gpt-5.5"}"""))
@@ -416,7 +416,7 @@ class SettingsViewModelTest {
 
         viewModel.uiState.test {
             val loaded = awaitUntil { !it.isLoading }
-            assertEquals(HermexThemeStyle.CLASSIC, loaded.themeStyle)
+            assertEquals(HermexThemeStyle.AURORA, loaded.themeStyle)
             assertEquals(HermexThemeMode.SYSTEM, loaded.themeMode)
             assertFalse(loaded.terminalScanlines)
             cancelAndIgnoreRemainingEvents()

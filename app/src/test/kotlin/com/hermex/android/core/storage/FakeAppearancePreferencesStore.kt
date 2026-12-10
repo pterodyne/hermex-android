@@ -6,7 +6,7 @@ internal class FakeAppearancePreferencesStore(
     initialHeaderLogoColor: HeaderLogoColor = HeaderLogoColor.DEFAULT,
     initialAppIconVariant: AppIconVariant = AppIconVariant.SYSTEM,
     initialUserInitials: String = "BD",
-    initialThemeStyle: HermexThemeStyle = HermexThemeStyle.CLASSIC,
+    initialThemeStyle: HermexThemeStyle = HermexThemeStyle.AURORA,
     initialThemeMode: HermexThemeMode = HermexThemeMode.SYSTEM,
     initialTerminalScanlines: Boolean = false,
 ) : AppearancePreferencesStore {
@@ -15,6 +15,7 @@ internal class FakeAppearancePreferencesStore(
     var storedInitials: String = initialUserInitials
     var storedThemeStyle: HermexThemeStyle = initialThemeStyle
     var storedThemeMode: HermexThemeMode = initialThemeMode
+    var storedGlow = false
     var storedTerminalScanlines: Boolean = initialTerminalScanlines
 
     override suspend fun loadHeaderLogoColor(): HeaderLogoColor = stored
@@ -47,6 +48,10 @@ internal class FakeAppearancePreferencesStore(
         storedThemeMode = mode
     }
 
+    override suspend fun loadPhosphorGlow() = storedGlow
+
+    override suspend fun setPhosphorGlow(enabled: Boolean) { storedGlow = enabled }
+
     override suspend fun loadTerminalScanlines(): Boolean = storedTerminalScanlines
 
     override suspend fun setTerminalScanlines(enabled: Boolean) {
@@ -60,6 +65,7 @@ internal class FakeAppearancePreferencesStore(
                 style = storedThemeStyle,
                 mode = storedThemeMode,
                 scanlines = storedTerminalScanlines,
+                phosphorGlow = storedGlow,
             )
         )
 }

@@ -57,6 +57,7 @@ class SettingsViewModel(
             _uiState.update { it.copy(appIconVariant = appearancePreferencesStore.loadAppIconVariant()) }
             _uiState.update { it.copy(themeStyle = appearancePreferencesStore.loadThemeStyle()) }
             _uiState.update { it.copy(themeMode = appearancePreferencesStore.loadThemeMode()) }
+            _uiState.update { it.copy(phosphorGlow = appearancePreferencesStore.loadPhosphorGlow()) }
             _uiState.update { it.copy(terminalScanlines = appearancePreferencesStore.loadTerminalScanlines()) }
             val initials = appearancePreferencesStore.loadUserInitials()
             _uiState.update { it.copy(userInitials = initials) }
@@ -109,6 +110,11 @@ class SettingsViewModel(
     fun setThemeMode(mode: com.hermex.android.core.storage.HermexThemeMode) {
         _uiState.update { it.copy(themeMode = mode) }
         viewModelScope.launch { appearancePreferencesStore.setThemeMode(mode) }
+    }
+
+    fun setPhosphorGlow(enabled: Boolean) {
+        _uiState.update { it.copy(phosphorGlow = enabled) }
+        viewModelScope.launch { appearancePreferencesStore.setPhosphorGlow(enabled) }
     }
 
     fun setTerminalScanlines(enabled: Boolean) {
