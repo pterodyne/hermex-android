@@ -629,7 +629,6 @@ fun HermexNavGraph(
                             navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                         },
                         initialText = userInitials,
-                        headerLogoColor = sessionListUiState.headerLogoColor,
                     )
             }
         }

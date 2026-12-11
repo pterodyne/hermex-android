@@ -35,7 +35,6 @@ nodpi = res / 'drawable-nodpi'
 for suffix, color in {'': '#171318', '_dark': '#f5e9ca', '_disco': '#fd89d4', '_monochrome': '#ffffff'}.items():
     name = 'ic_launcher_monochrome' if suffix == '_monochrome' else 'ic_launcher_foreground' + suffix
     glyph(432, color, .56).save(nodpi / (name + '.png'))
-source.save(nodpi / 'hermes_lady.png')
 
 for density, size in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
     for style, (bg, fg) in {'light': ('#f3f3f3', '#171318'), 'dark': ('#040405', '#f5e9ca'), 'disco': ('#000000', '#fd89d4')}.items():

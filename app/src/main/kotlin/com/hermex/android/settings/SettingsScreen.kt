@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Menu
@@ -67,7 +66,6 @@ import com.hermex.android.BuildConfig
 import com.hermex.android.PRIVACY_POLICY_URL
 import com.hermex.android.R
 import com.hermex.android.core.storage.AppIconVariant
-import com.hermex.android.core.storage.HeaderLogoColor
 import com.hermex.android.core.storage.HermexFont
 import com.hermex.android.core.storage.HermexFontSize
 import com.hermex.android.core.storage.HermexThemeMode
@@ -76,7 +74,6 @@ import com.hermex.android.ui.theme.HermexReadableContent
 import com.hermex.android.ui.theme.HermexRadii
 import com.hermex.android.ui.theme.HermexThemes
 import com.hermex.android.navigation.LocalHermexDrawerOpener
-import com.hermex.android.ui.theme.toComposeColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +97,6 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
     val openDrawer = LocalHermexDrawerOpener.current
     var showSignOutConfirm by remember { mutableStateOf(false) }
-    var showColorPicker by remember { mutableStateOf(false) }
     var showAppIconPicker by remember { mutableStateOf(false) }
     var showInitialsDialog by remember { mutableStateOf(false) }
     var showNotificationEducation by remember { mutableStateOf(false) }
@@ -149,17 +145,6 @@ fun SettingsScreen(
                     Text("Cancel")
                 }
             },
-        )
-    }
-
-    if (showColorPicker) {
-        HeaderLogoColorDialog(
-            selected = uiState.headerLogoColor,
-            onSelect = {
-                viewModel.setHeaderLogoColor(it)
-                showColorPicker = false
-            },
-            onDismiss = { showColorPicker = false },
         )
     }
 
@@ -411,11 +396,6 @@ fun SettingsScreen(
                             onCheckedChange = viewModel::setPhosphorGlow,
                         )
                     }
-                    SettingsRow(
-                        "Header Logo Accent",
-                        uiState.headerLogoColor.displayName,
-                        onClick = { showColorPicker = true },
-                    )
                     ListItem(
                         headlineContent = { Text("User Name") },
                         supportingContent = { Text(uiState.userInitials) },
@@ -563,44 +543,6 @@ private fun SettingsRow(label: String, value: String, showDivider: Boolean = tru
             SettingsDivider()
         }
     }
-}
-
-@Composable
-private fun HeaderLogoColorDialog(
-    selected: HeaderLogoColor,
-    onSelect: (HeaderLogoColor) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(HermexRadii.Dialog),
-        title = { Text("Header Logo Color") },
-        text = {
-            Column {
-                HeaderLogoColor.entries.forEach { color ->
-                    ListItem(
-                        modifier = Modifier.clickable { onSelect(color) },
-                        leadingContent = {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .background(color.toComposeColor(), CircleShape),
-                            )
-                        },
-                        headlineContent = { Text(color.displayName) },
-                        trailingContent = {
-                            if (color == selected) {
-                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
-                            }
-                        },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
-        },
-    )
 }
 
 @Composable

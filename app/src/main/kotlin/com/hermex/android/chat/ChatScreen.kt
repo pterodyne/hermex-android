@@ -443,7 +443,10 @@ fun ChatScreen(
                     // and interleave rather than always rendering every tool call after every
                     // message regardless of which turn it actually happened in.
                     val toolCallsByAnchor = uiState.activeToolCalls.groupBy { it.anchorMessageCount }
-                    val messageKeys = remember(uiState.messages) { threadMessageKeys(uiState.messages) }
+                    // LazyColumn can evaluate its content before recomposition catches up with
+                    // uiState. Capture the messages that correspond to these keys.
+                    val threadMessages = uiState.messages
+                    val messageKeys = remember(threadMessages) { threadMessageKeys(threadMessages) }
 
                     LazyColumn(
                         state = listState,
@@ -457,7 +460,7 @@ fun ChatScreen(
                         // withheld mid-turn -- racing a truncate against an in-flight send/stream
                         // would desync local state from the server's.
                         val canMutateHistory = !uiState.isSending && !uiState.isStreaming
-                        uiState.messages.forEachIndexed { index, message ->
+                        threadMessages.forEachIndexed { index, message ->
                             toolCallsByAnchor[index]?.forEach { toolCall ->
                                 item(key = "live-tool:${toolCall.stableId}") {
                                     ToolCallCard(toolCall, initiallyExpanded = uiState.expandToolCallsByDefault)
@@ -478,7 +481,7 @@ fun ChatScreen(
                                         } else null,
                                         // regenerate() always targets the session's actual last message,
                                         // so only the last assistant turn can offer it.
-                                        onRegenerate = if (canMutateHistory && message.role != "user" && index == uiState.messages.lastIndex) {
+                                        onRegenerate = if (canMutateHistory && message.role != "user" && index == threadMessages.lastIndex) {
                                             viewModel::regenerate
                                         } else null,
                                     )
@@ -492,7 +495,7 @@ fun ChatScreen(
                         }
                         // The current, not-yet-finalized turn's tool calls: anchored at the index
                         // the eventual finalized reply will occupy, i.e. messages.size right now.
-                        toolCallsByAnchor[uiState.messages.size]?.forEach { toolCall ->
+                        toolCallsByAnchor[threadMessages.size]?.forEach { toolCall ->
                             item(key = "live-tool:${toolCall.stableId}") {
                                 ToolCallCard(toolCall, initiallyExpanded = uiState.expandToolCallsByDefault)
                             }

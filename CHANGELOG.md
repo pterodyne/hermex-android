@@ -1,5 +1,13 @@
 # Hermex Android changelog
 
+## v1.0.0-square-preview.2 — Send crash fix
+
+[GitHub release and debug APK](https://github.com/pterodyne/hermex-android/releases/tag/v1.0.0-square-preview.2)
+
+- Fixed a crash on Send: the chat list now uses the same message snapshot to generate row keys and render rows, even when a new message appears before recomposition. Sending was confirmed on the affected phone after installing the patched APK.
+- Matched the floating New Chat button to the profile button’s compact size, adjusted CRT scanlines so they stay visible on controls as well as black backgrounds, and darkened raised surfaces in Terminal Green.
+- Removed the Hermes portrait and its color setting from the interface. The launcher icon is unchanged.
+
 ## v1.0.0-square-preview.1 — Square Screen Preview
 
 [GitHub release and debug APK](https://github.com/pterodyne/hermex-android/releases/tag/v1.0.0-square-preview.1)

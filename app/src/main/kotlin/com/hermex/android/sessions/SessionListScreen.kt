@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,13 +38,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.foundation.layout.heightIn
 import com.hermex.android.profiles.ProfilesViewModel
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,7 +79,6 @@ import com.hermex.android.ui.theme.HermexColors
 import com.hermex.android.ui.theme.HermexErrorBanner
 import com.hermex.android.ui.theme.HermexRadii
 import com.hermex.android.ui.theme.HermexSpacing
-import com.hermex.android.ui.theme.HermesPortrait
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -165,13 +161,7 @@ fun SessionListScreen(
                                 ),
                             )
                         } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CompactDrawerButton(onClick = openDrawer)
-                                HermesPortrait(
-                                    color = uiState.headerLogoColor,
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
+                            CompactDrawerButton(onClick = openDrawer)
                         }
                     },
                     actions = {
@@ -203,60 +193,21 @@ fun SessionListScreen(
                 )
             },
             floatingActionButton = {
-                // BoxWithConstraints reports the width Scaffold gives this slot (effectively the
-                // screen width), so narrow devices fall back to an icon-only pill rather than
-                // clipping or crowding a "New Chat" label.
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val useCompactFab = maxWidth < 360.dp
-                    val onNewChat = { viewModel.createSession(onOpenSession) }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.CenterEnd,
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Box(Modifier.align(Alignment.CenterStart)) {
+                        ProfileQuickPicker(profilesViewModel, onSelected = {
+                            viewModel.refresh()
+                            onProfileSelected()
+                        })
+                    }
+                    SmallFloatingActionButton(
+                        onClick = { viewModel.createSession(onOpenSession) },
+                        modifier = Modifier.align(Alignment.CenterEnd),
                     ) {
-                        Box(Modifier.align(Alignment.CenterStart)) {
-                            ProfileQuickPicker(profilesViewModel, onSelected = {
-                                viewModel.refresh()
-                                onProfileSelected()
-                            })
-                        }
-                        if (useCompactFab) {
-                            FloatingActionButton(
-                                onClick = onNewChat,
-                                shape = RoundedCornerShape(HermexRadii.Dialog),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ) {
-                                if (uiState.isCreatingSession) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(24.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                    )
-                                } else {
-                                    Icon(Icons.Filled.Edit, contentDescription = "New chat")
-                                }
-                            }
+                        if (uiState.isCreatingSession) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
-                            ExtendedFloatingActionButton(
-                                onClick = onNewChat,
-                                shape = RoundedCornerShape(HermexRadii.Dialog),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                icon = {
-                                    if (uiState.isCreatingSession) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(20.dp),
-                                            strokeWidth = 2.dp,
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                        )
-                                    } else {
-                                        Icon(Icons.Filled.Edit, contentDescription = null)
-                                    }
-                                },
-                                text = { Text("New Chat", fontWeight = FontWeight.SemiBold) },
-                            )
+                            Icon(Icons.Filled.Edit, contentDescription = "New chat")
                         }
                     }
                 }

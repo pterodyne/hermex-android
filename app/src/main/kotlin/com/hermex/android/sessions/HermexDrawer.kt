@@ -45,9 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hermex.android.core.storage.HeaderLogoColor
 import com.hermex.android.ui.theme.HermexColors
-import com.hermex.android.ui.theme.HermesPortrait
 
 @Composable
 fun HermexDrawerContent(
@@ -59,7 +57,6 @@ fun HermexDrawerContent(
     onCreateSession: () -> Unit,
     onOpenSettings: () -> Unit,
     initialText: String?,
-    headerLogoColor: HeaderLogoColor = HeaderLogoColor.DEFAULT,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -73,10 +70,6 @@ fun HermexDrawerContent(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
             ) {
-                HermesPortrait(
-                    color = headerLogoColor,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp).size(24.dp),
-                )
                 DrawerNavItem(
                     icon = Icons.Filled.Forum,
                     label = "Chats",

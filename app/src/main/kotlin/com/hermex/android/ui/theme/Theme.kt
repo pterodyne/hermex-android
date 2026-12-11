@@ -188,8 +188,8 @@ private val LightColors = lightColorScheme(
 
 private val TerminalText = Color(0xFF00FF00)
 private val TerminalSurface = Color(0xFF0A120C)
-private val TerminalSurfaceHigh = Color(0xFF142018)
-private val TerminalSurfaceHighest = Color(0xFF1B2B20)
+private val TerminalSurfaceHigh = Color(0xFF101910)
+private val TerminalSurfaceHighest = Color(0xFF162216)
 private val TerminalOutline = Color(0xFF22442C)
 
 private val TerminalDarkColors = darkColorScheme(
@@ -317,7 +317,7 @@ private fun Modifier.crtScanlines(darkTheme: Boolean, phosphor: Color): Modifier
             y += step
         }
     }
-    val tint = if (darkTheme) phosphor.copy(alpha = 0.19f)
+    val tint = if (darkTheme) lerp(Color.Black, phosphor, 0.60f).copy(alpha = 0.32f)
         else phosphor.copy(alpha = 0.14f)
     onDrawWithContent {
         drawContent()
