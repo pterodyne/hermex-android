@@ -258,6 +258,7 @@ fun ChatScreen(
                         // here) so regenerate/retryLastMessage, which call sendMessage() directly,
                         // re-arm the same trace instead of reusing stale timing state.
                         onSend = viewModel::sendMessage,
+                        onSteer = viewModel::steerActiveRun,
                         onStop = viewModel::cancelStream,
                         onSelectProfile = viewModel::selectProfile,
                         onOpenModelPicker = viewModel::refreshModelCatalogForPickerOpen,
@@ -267,7 +268,7 @@ fun ChatScreen(
                     ),
                 )
                 LaunchedEffect(focusComposer, uiState.isSending, uiState.isStreaming) {
-                    if (focusComposer && !uiState.isSending && !uiState.isStreaming && composerFocus.requestFocus()) {
+                    if (focusComposer && !uiState.isSending && composerFocus.requestFocus()) {
                         keyboard?.show()
                         focusComposer = false
                     }

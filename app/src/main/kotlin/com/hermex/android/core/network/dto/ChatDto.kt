@@ -3,6 +3,12 @@ package com.hermex.android.core.network.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class ChatSteerRequest(val session_id: String, val text: String)
+
+@Serializable
+data class ChatSteerResponse(val accepted: Boolean = false)
+
+@Serializable
 data class ChatStartRequest(
     val sessionId: String,
     val message: String,

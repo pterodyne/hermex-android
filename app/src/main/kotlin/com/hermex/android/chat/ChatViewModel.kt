@@ -502,6 +502,32 @@ class ChatViewModel(
         }
     }
 
+    private var steerJob: kotlinx.coroutines.Job? = null
+
+    fun steerActiveRun() {
+        val state = _uiState.value
+        val draft = state.composerText
+        val streamId = activeStreamId ?: return
+        if (draft.isBlank() || !state.isStreaming || state.isStopping || state.isShowingCachedData || steerJob?.isActive == true) return
+        val api = authRepository.apiForActiveServer() ?: return
+        steerJob = viewModelScope.launch {
+            try {
+                val response = safeApiCall {
+                    api.chatSteer(com.hermex.android.core.network.dto.ChatSteerRequest(sessionId, draft.trim()))
+                }
+                _uiState.update { current ->
+                    when {
+                        !response.accepted -> current.copy(errorMessage = "The server did not accept steering. Your draft was kept.")
+                        activeStreamId == streamId && current.composerText == draft -> current.copy(composerText = "")
+                        else -> current
+                    }
+                }
+            } catch (e: ApiError) {
+                _uiState.update { it.copy(errorMessage = "Could not steer this run. Your draft was kept.") }
+            }
+        }
+    }
+
     fun sendMessage() {
         val stateAtTap = _uiState.value
         val originalComposerText = stateAtTap.composerText

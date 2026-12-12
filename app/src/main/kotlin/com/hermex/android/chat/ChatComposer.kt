@@ -88,6 +88,7 @@ import com.hermex.android.ui.theme.HermexRadii
 data class ChatComposerActions(
     val onTextChanged: (String) -> Unit,
     val onSend: () -> Unit,
+    val onSteer: () -> Unit,
     val onStop: () -> Unit,
     val onSelectProfile: (String) -> Unit,
     val onOpenModelPicker: () -> Unit,
@@ -321,6 +322,9 @@ fun ChatComposer(
                         ) {
                             when {
                                 composerState.showStopButton -> {
+                                    if (composerState.text.isNotBlank()) {
+                                        androidx.compose.material3.TextButton(onClick = actions.onSteer) { Text("Steer") }
+                                    }
                                     val haptic = LocalHapticFeedback.current
                                     FilledIconButton(
                                         onClick = {

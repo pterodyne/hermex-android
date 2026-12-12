@@ -19,7 +19,7 @@ class ChatComposerStateTest {
     fun `text field is enabled when idle, disabled while sending or streaming`() {
         assertTrue(idle().isTextFieldEnabled)
         assertFalse(idle().copy(isSending = true).isTextFieldEnabled)
-        assertFalse(idle().copy(isStreaming = true).isTextFieldEnabled)
+        assertTrue(idle().copy(isStreaming = true).isTextFieldEnabled)
         assertFalse(idle().copy(isSending = true, isStreaming = true).isTextFieldEnabled)
     }
 

@@ -120,6 +120,9 @@ interface HermexApi {
     @POST("api/session/truncate")
     suspend fun truncateSession(@Body body: TruncateSessionRequest): SessionResponse
 
+    @POST("/api/chat/steer")
+    suspend fun chatSteer(@Body body: com.hermex.android.core.network.dto.ChatSteerRequest): com.hermex.android.core.network.dto.ChatSteerResponse
+
     @POST("/api/chat/start")
     suspend fun chatStart(@Body body: ChatStartRequest): ChatStartResponse
 

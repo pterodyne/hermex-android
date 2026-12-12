@@ -18,7 +18,7 @@ data class ChatComposerState(
     val isUploadingAttachment: Boolean,
 ) {
     /** Matches the pre-existing `OutlinedTextField(enabled = !isSending && !isStreaming)` check. */
-    val isTextFieldEnabled: Boolean get() = !isSending && !isStreaming
+    val isTextFieldEnabled: Boolean get() = !isSending
 
     /** Single source of truth for which control occupies the composer's trailing slot -- Stop
      * wins whenever streaming, the sending spinner only shows in the remaining case where a send

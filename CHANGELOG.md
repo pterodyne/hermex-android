@@ -1,5 +1,12 @@
 # Hermex Android changelog
 
+## v1.0.0-square-preview.3 — Live steering
+
+[GitHub release and debug APK](https://github.com/pterodyne/hermex-android/releases/tag/v1.0.0-square-preview.3)
+
+- The composer stays editable while a reply streams. Type guidance to reveal **Steer** beside **Stop**. Steer sends guidance to the active run on compatible Hermes WebUI servers without stopping the run or starting a new message.
+- If the request fails or the server rejects it, Hermex keeps your draft.
+
 ## v1.0.0-square-preview.2 — Send crash fix
 
 [GitHub release and debug APK](https://github.com/pterodyne/hermex-android/releases/tag/v1.0.0-square-preview.2)
