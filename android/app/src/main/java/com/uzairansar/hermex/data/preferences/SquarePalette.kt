@@ -1,5 +1,11 @@
 package com.uzairansar.hermex.data.preferences
 
+data class ThemeColors(val foreground: String? = null, val background: String? = null, val interlace: String? = null)
+
+private val rgbHex = Regex("[0-9a-fA-F]{6}")
+internal fun normalizeThemeHex(value: String?): String? = value?.trim()?.removePrefix("#")
+    ?.takeIf(rgbHex::matches)?.let { "#${it.uppercase()}" }
+
 data class CrtEffects(val scanlineScale: Int = 0, val glowStrength: Int = 0) {
     val scanlinePitchDp: Float get() = if (scanlineScale == 0) 0f else 2f + scanlineScale * 0.08f
     val glowRadiusDp: Float get() = glowStrength * 0.06f

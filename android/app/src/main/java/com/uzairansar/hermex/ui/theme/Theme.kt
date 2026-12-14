@@ -38,15 +38,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import com.uzairansar.hermex.data.preferences.ThemeColors
+import com.uzairansar.hermex.data.preferences.normalizeThemeHex
+import com.uzairansar.hermex.ui.chat.readableMarkdownForeground
 
 private const val HermexRootBackdropKey = "hermex-root-backdrop"
 internal val LocalPhosphorGlow = staticCompositionLocalOf<Shadow?> { null }
 internal val LocalTerminalPalette = staticCompositionLocalOf { false }
 
-private fun Modifier.crtScanlines(tint: Color, pitchDp: Float): Modifier = drawWithCache {
+internal fun themeColorFromHex(hex: String?): Color? = normalizeThemeHex(hex)?.let {
+    Color(0xFF000000 or it.drop(1).toLong(16))
+}
+
+private fun Modifier.crtScanlines(tint: Color, pitchDp: Float, customTint: Color?): Modifier = drawWithCache {
     val step = pitchDp.dp.toPx().coerceAtLeast(2f)
     val thickness = (step / 3f).coerceAtLeast(1f)
-    val stripe = lerp(Color.Black, tint, 0.5f).copy(alpha = 0.26f)
+    val stripe = (customTint ?: lerp(Color.Black, tint, 0.5f)).copy(alpha = 0.26f)
     onDrawWithContent {
         drawContent()
         var y = 0f
@@ -89,7 +97,33 @@ private val DarkColors = darkColorScheme(
     error = Color(0xFFFF453A),
 )
 
-internal fun squareColorScheme(palette: SquarePalette, dark: Boolean): androidx.compose.material3.ColorScheme {
+internal fun squareColorScheme(palette: SquarePalette, dark: Boolean, colors: ThemeColors = ThemeColors()): androidx.compose.material3.ColorScheme {
+    val preset = presetColorScheme(palette, dark)
+    val foreground = themeColorFromHex(colors.foreground)
+    val background = themeColorFromHex(colors.background)
+    if (foreground == null && background == null) return preset
+    val bg = background ?: preset.background.copy(alpha = 1f)
+    val preferred = foreground ?: preset.onSurface
+    val text = readableMarkdownForeground(preferred, bg)
+    val raised = lerp(bg, text, 0.07f)
+    val high = lerp(bg, text, 0.12f)
+    val surfaceText = readableMarkdownForeground(preferred, high)
+    val ink = readableMarkdownForeground(bg, text)
+    return preset.copy(
+        background = bg, onBackground = text, surface = raised, onSurface = surfaceText,
+        surfaceVariant = high, onSurfaceVariant = surfaceText,
+        surfaceContainerLowest = bg, surfaceContainerLow = raised, surfaceContainer = raised,
+        surfaceContainerHigh = high, surfaceContainerHighest = high, surfaceDim = bg, surfaceBright = high,
+        primary = text, onPrimary = ink, secondary = text, onSecondary = ink,
+        primaryContainer = high, onPrimaryContainer = surfaceText,
+        secondaryContainer = high, onSecondaryContainer = surfaceText,
+        surfaceTint = text, outline = surfaceText.copy(alpha = 0.60f),
+        outlineVariant = surfaceText.copy(alpha = 0.28f),
+        inverseSurface = text, inverseOnSurface = ink, inversePrimary = ink,
+    )
+}
+
+private fun presetColorScheme(palette: SquarePalette, dark: Boolean): androidx.compose.material3.ColorScheme {
     val base = if (dark || palette.terminal) DarkColors else LightColors
     val accent = when (palette) {
         SquarePalette.AURORA -> if (dark) Color(0xFFB9A6FF) else Color(0xFF523490)
@@ -219,6 +253,7 @@ fun HermexTheme(
     palette: SquarePalette = SquarePalette.AURORA,
     crtEffects: CrtEffects = CrtEffects(),
     fontSettings: SquareTypography = SquareTypography(),
+    colors: ThemeColors = ThemeColors(),
     content: @Composable () -> Unit,
 ) {
     val darkTheme = palette.terminal || when (themeMode) {
@@ -228,7 +263,14 @@ fun HermexTheme(
     }
     // Haze's legacy RenderScript path can lag on scrolling screens; Android 12+ uses RenderEffect.
     val hazeState = rememberHazeState(blurEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    val surfaceTokens = if (darkTheme) DarkHermexSurfaceTokens else LightHermexSurfaceTokens
+    val scheme = squareColorScheme(palette, darkTheme, colors)
+    val customSurface = colors.foreground != null || colors.background != null
+    val darkSurface = scheme.background.luminance() < 0.179f
+    val baseTokens = if (darkSurface) DarkHermexSurfaceTokens else LightHermexSurfaceTokens
+    val surfaceTokens = if (customSurface) baseTokens.copy(
+        background = scheme.background, base = scheme.surface, raised = scheme.surfaceContainerHigh,
+        floating = scheme.surfaceContainerHighest, glassTint = scheme.surface.copy(alpha = 0.40f),
+    ) else baseTokens
     val view = LocalView.current
 
     SideEffect {
@@ -241,14 +283,13 @@ fun HermexTheme(
             window.navigationBarColor = Color.Transparent.toArgb()
         }
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !darkTheme
-            isAppearanceLightNavigationBars = !darkTheme
+            isAppearanceLightStatusBars = !darkSurface
+            isAppearanceLightNavigationBars = !darkSurface
         }
     }
 
-    val scheme = squareColorScheme(palette, darkTheme)
     val glowRadius = with(LocalDensity.current) { crtEffects.glowRadiusDp.dp.toPx() }
-    val glow = if (palette.terminal && glowRadius > 0f) {
+    val glow = if (glowRadius > 0f) {
         Shadow(scheme.onSurface.copy(alpha = crtEffects.glowOpacity), blurRadius = glowRadius)
     } else null
     val font = fontSettings.font.resolve(palette.terminal)
@@ -287,8 +328,8 @@ fun HermexTheme(
             LocalSquareFontScale provides scale,
         ) {
             Box(modifier = Modifier.fillMaxSize().then(
-                if (palette.terminal && crtEffects.scanlineScale > 0) {
-                    Modifier.crtScanlines(scheme.onSurface, crtEffects.scanlinePitchDp)
+                if (crtEffects.scanlineScale > 0) {
+                    Modifier.crtScanlines(scheme.onSurface, crtEffects.scanlinePitchDp, themeColorFromHex(colors.interlace))
                 } else Modifier,
             )) {
                 Box(

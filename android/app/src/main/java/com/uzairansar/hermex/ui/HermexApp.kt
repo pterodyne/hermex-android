@@ -78,6 +78,9 @@ fun HermexApp(
         com.uzairansar.hermex.data.preferences.SquarePalette.AURORA,
     )
     val rootView = androidx.compose.ui.platform.LocalView.current
+    val themeColors by container.localSettingsRepository.themeColors.collectAsStateWithLifecycle(
+        com.uzairansar.hermex.data.preferences.ThemeColors(),
+    )
     val squareTypography by container.localSettingsRepository.squareTypography.collectAsStateWithLifecycle(
         com.uzairansar.hermex.data.preferences.SquareTypography(),
     )
@@ -121,7 +124,7 @@ fun HermexApp(
     val profileShortcutPublisher = remember(context) { ProfileShortcutPublisher(context) }
 
     container.secureStorageFailure?.let {
-        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography) {
+        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography, colors = themeColors) {
             SecureStorageRecoveryScreen(onResetSecureStorage)
         }
         return
@@ -151,7 +154,7 @@ fun HermexApp(
     }
 
     if (!restoredSessionValidationComplete) {
-        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography) {
+        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography, colors = themeColors) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(strokeWidth = 2.dp)
             }
@@ -241,7 +244,7 @@ fun HermexApp(
         }
     }
 
-    HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography) {
+    HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography, colors = themeColors) {
         CompositionLocalProvider(LocalHermexHapticsEnabled provides hapticsEnabled) {
             NavHost(
                 navController = navController,

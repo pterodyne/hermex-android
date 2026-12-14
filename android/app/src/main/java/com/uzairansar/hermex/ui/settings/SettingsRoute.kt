@@ -101,6 +101,9 @@ import com.uzairansar.hermex.data.preferences.StreamingSendBehavior
 import com.uzairansar.hermex.data.preferences.SquareFont
 import com.uzairansar.hermex.data.preferences.SquareFontSize
 import com.uzairansar.hermex.data.preferences.SquarePalette
+import com.uzairansar.hermex.data.preferences.ThemeColors
+import com.uzairansar.hermex.data.preferences.normalizeThemeHex
+import com.uzairansar.hermex.ui.theme.themeColorFromHex
 import kotlin.math.roundToInt
 import com.uzairansar.hermex.data.repository.AuthRepository
 import com.uzairansar.hermex.data.repository.AuthState
@@ -260,6 +263,7 @@ fun SettingsRoute(
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
                         options = SquarePalette.entries, labelFor = { it.label }, onSelected = viewModel::setSquarePalette,
                     )
+                    ThemeColorEditor(state.themeColors, viewModel::setThemeColors)
                     SettingsDivider()
                     SettingsToggleRow(
                         label = localizedString("Fullscreen"),
@@ -269,17 +273,15 @@ fun SettingsRoute(
                     )
                     SettingsFootnote("Hide the Android status bar. Swipe down from the top edge to show it temporarily.")
                     SettingsDivider()
-                    if (state.squarePalette.terminal) {
-                        SettingsLevelSlider(
-                            label = "Interlace scale", value = state.crtEffects.scanlineScale,
-                            onSelected = viewModel::setCrtScanlineScale,
-                        )
-                        SettingsLevelSlider(
-                            label = "Phosphor glow", value = state.crtEffects.glowStrength,
-                            onSelected = viewModel::setCrtGlowStrength,
-                        )
-                        SettingsDivider()
-                    }
+                    SettingsLevelSlider(
+                        label = "Interlace scale", value = state.crtEffects.scanlineScale,
+                        onSelected = viewModel::setCrtScanlineScale,
+                    )
+                    SettingsLevelSlider(
+                        label = "Phosphor glow", value = state.crtEffects.glowStrength,
+                        onSelected = viewModel::setCrtGlowStrength,
+                    )
+                    SettingsDivider()
                     SettingsDropdownRow(
                         label = "Theme", value = state.themeMode,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_half_filled_theme_circle,
@@ -967,6 +969,56 @@ private fun SettingsAccessoryRow(
             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)),
         )
     }
+}
+
+@Composable
+private fun ThemeColorEditor(colors: ThemeColors, onSave: (ThemeColors) -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    SettingsPickerRow(
+        localizedString("Custom colors"),
+        localizedString(if (colors == ThemeColors()) "Palette defaults" else "Customized"),
+        com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
+    ) { editing = true }
+    if (!editing) return
+    var foreground by remember { mutableStateOf(colors.foreground.orEmpty()) }
+    var background by remember { mutableStateOf(colors.background.orEmpty()) }
+    var interlace by remember { mutableStateOf(colors.interlace.orEmpty()) }
+    val valid = listOf(foreground, background, interlace).all { it.isBlank() || normalizeThemeHex(it) != null }
+    AlertDialog(
+        onDismissRequest = { editing = false },
+        title = { Text(localizedString("Custom colors")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(localizedString("Use six-digit RGB hex colors. Leave a field blank to use the palette default."))
+                ThemeHexField("Foreground", foreground) { foreground = it }
+                ThemeHexField("Background", background) { background = it }
+                ThemeHexField("Interlace color", interlace) { interlace = it }
+                TextButton(onClick = { foreground = ""; background = ""; interlace = "" }) {
+                    Text(localizedString("Reset colors"))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = valid, onClick = {
+                onSave(ThemeColors(normalizeThemeHex(foreground), normalizeThemeHex(background), normalizeThemeHex(interlace)))
+                editing = false
+            }) { Text(localizedString("Save")) }
+        },
+        dismissButton = { TextButton(onClick = { editing = false }) { Text(localizedString("Cancel")) } },
+    )
+}
+
+@Composable
+private fun ThemeHexField(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value, onValueChange = onChange,
+        label = { Text(localizedString(label)) }, placeholder = { Text("#RRGGBB") },
+        singleLine = true, isError = value.isNotBlank() && normalizeThemeHex(value) == null,
+        modifier = Modifier.fillMaxWidth(),
+        trailingIcon = {
+            themeColorFromHex(value)?.let { Box(Modifier.size(22.dp).background(it, CircleShape)) }
+        },
+    )
 }
 
 @Composable

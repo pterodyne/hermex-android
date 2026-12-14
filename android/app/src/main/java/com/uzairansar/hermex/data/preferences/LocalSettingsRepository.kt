@@ -81,6 +81,9 @@ private object AppearanceKeys {
     val CRT_GLOW = booleanPreferencesKey("appearance.crtGlow")
     val CRT_SCANLINE_SCALE = intPreferencesKey("appearance.crtScanlineScale")
     val CRT_GLOW_STRENGTH = intPreferencesKey("appearance.crtGlowStrength")
+    val CUSTOM_FOREGROUND = stringPreferencesKey("appearance.customForeground")
+    val CUSTOM_BACKGROUND = stringPreferencesKey("appearance.customBackground")
+    val CUSTOM_INTERLACE = stringPreferencesKey("appearance.customInterlace")
 }
 
 fun defaultRtlChatLayoutEnabled(locale: Locale = Locale.getDefault()): Boolean =
@@ -139,6 +142,26 @@ class LocalSettingsRepository(context: Context) {
     private val dataStore = context.applicationContext.localSettingsDataStore
 
     val hideStatusBar: Flow<Boolean> = dataStore.data.map { it[HIDE_STATUS_BAR] ?: false }
+    val themeColors: Flow<ThemeColors> = dataStore.data.map { prefs ->
+        ThemeColors(
+            normalizeThemeHex(prefs[AppearanceKeys.CUSTOM_FOREGROUND]),
+            normalizeThemeHex(prefs[AppearanceKeys.CUSTOM_BACKGROUND]),
+            normalizeThemeHex(prefs[AppearanceKeys.CUSTOM_INTERLACE]),
+        )
+    }
+
+    suspend fun setThemeColors(colors: ThemeColors) {
+        dataStore.edit { prefs ->
+            listOf(
+                AppearanceKeys.CUSTOM_FOREGROUND to colors.foreground,
+                AppearanceKeys.CUSTOM_BACKGROUND to colors.background,
+                AppearanceKeys.CUSTOM_INTERLACE to colors.interlace,
+            ).forEach { (key, value) ->
+                val hex = normalizeThemeHex(value)
+                if (hex == null) prefs.remove(key) else prefs[key] = hex
+            }
+        }
+    }
     val squarePalette: Flow<SquarePalette> = dataStore.data.map { SquarePalette.fromStorage(it[SQUARE_PALETTE]) }
     val squareTypography: Flow<SquareTypography> = dataStore.data.map { prefs ->
         SquareTypography(

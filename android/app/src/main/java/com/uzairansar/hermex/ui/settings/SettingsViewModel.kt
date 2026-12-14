@@ -35,6 +35,7 @@ import com.uzairansar.hermex.data.preferences.CrtEffects
 import com.uzairansar.hermex.data.preferences.SquareFont
 import com.uzairansar.hermex.data.preferences.SquareFontSize
 import com.uzairansar.hermex.data.preferences.SquareTypography
+import com.uzairansar.hermex.data.preferences.ThemeColors
 import com.uzairansar.hermex.data.preferences.MainPageDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionRowDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionIdentitySettings
@@ -76,6 +77,7 @@ data class SettingsUiState(
     val squarePalette: SquarePalette = SquarePalette.AURORA,
     val crtEffects: CrtEffects = CrtEffects(),
     val squareTypography: SquareTypography = SquareTypography(),
+    val themeColors: ThemeColors = ThemeColors(),
     val tintPrimaryActionsWithThemeColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val sessionIdentitySettings: SessionIdentitySettings = SessionIdentitySettings(),
@@ -286,6 +288,11 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
+            localSettingsRepository.themeColors.collectLatest { colors ->
+                _state.update { it.copy(themeColors = colors) }
+            }
+        }
+        viewModelScope.launch {
             localSettingsRepository.streamingSendBehavior.collectLatest { behavior ->
                 _state.update { it.copy(streamingSendBehavior = behavior) }
             }
@@ -360,6 +367,8 @@ class SettingsViewModel(
 
     private val activeServerId: String?
         get() = _state.value.serverSnapshot.activeServerId
+
+    fun setThemeColors(colors: ThemeColors) = updateAppearance { localSettingsRepository.setThemeColors(colors) }
 
     fun setSquareFont(font: SquareFont) = updateAppearance { localSettingsRepository.setSquareFont(font) }
 
