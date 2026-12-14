@@ -773,13 +773,15 @@ private fun OnboardingConnectPage(
     var showsCustomHeaders by remember { mutableStateOf(false) }
     SecureContentEffect(showsCustomHeaders)
     val advancedDescription = localizedString("Advanced")
+    val shortViewport = LocalConfiguration.current.screenHeightDp < 480
+    val connectionHint = localizedString("Enter the exact HTTPS Tailscale Serve URL your agent returned, for example `https://server.tailnet-name.ts.net`.")
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp)
-            .padding(top = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(top = if (shortViewport) 8.dp else 24.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(if (shortViewport) 8.dp else 18.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -788,8 +790,8 @@ private fun OnboardingConnectPage(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
-                localizedString("Enter the exact HTTPS Tailscale Serve URL your agent returned, for example `https://server.tailnet-name.ts.net`."),
+            if (!shortViewport) Text(
+                connectionHint,
                 color = Color.White.copy(alpha = 0.5f),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -819,6 +821,11 @@ private fun OnboardingConnectPage(
                 )
             }
         }
+        if (shortViewport) Text(
+            connectionHint,
+            color = Color.White.copy(alpha = 0.65f),
+            style = MaterialTheme.typography.bodySmall,
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1035,6 +1042,8 @@ private fun OnboardingBottomBar(
     onTestConnection: () -> Unit,
     onConnect: () -> Unit,
 ) {
+    val isConnectPage = currentPage == OnboardingFlowPolicy.ConnectPageIndex
+    val compactConnect = isConnectPage && LocalConfiguration.current.screenHeightDp < 480
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1045,21 +1054,21 @@ private fun OnboardingBottomBar(
             )
             .navigationBarsPadding()
             .padding(horizontal = 24.dp)
-            .padding(top = 12.dp, bottom = 12.dp),
+            .padding(top = if (compactConnect) 4.dp else 12.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        OnboardingPageIndicator(
+        if (!compactConnect) OnboardingPageIndicator(
             pageCount = OnboardingFlowPolicy.PageCount,
             currentPage = currentPage,
         )
-        if (currentPage == OnboardingFlowPolicy.ConnectPageIndex) {
+        if (isConnectPage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OnboardingActionButton(
-                    label = localizedString("Test Connection"),
+                    label = if (compactConnect) localizedString("Test") else localizedString("Test Connection"),
                     icon = R.drawable.ic_hermex_refresh,
                     primary = false,
                     enabled = !isBusy && canSubmitConnection,
