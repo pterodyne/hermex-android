@@ -5024,8 +5024,7 @@ private fun TranscriptLinkPreviewCard(
 @Composable
 private fun AssistantTurnHeader(timestamp: Double?, tokensPerSecond: Double?) {
     val speed = responseSpeedText(tokensPerSecond)
-    val date = timestamp.shortTimeText()
-    if (speed == null && date == null) return
+    val details = listOfNotNull(timestamp.shortTimeText(), speed)
     val headerDescription = localizedString(
         if (timestamp != null) "Response Timestamps" else "Response Speed",
     )
@@ -5036,22 +5035,20 @@ private fun AssistantTurnHeader(timestamp: Double?, tokensPerSecond: Double?) {
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (speed != null) {
+        Text(
+            "\u2726",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        details.forEach { detail ->
             Text(
-                "✦ $speed",
+                detail,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Medium,
             )
         }
-        if (date != null) Text(
-            date,
-            modifier = Modifier.weight(1f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Right,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold,
-        )
     }
 }
 
@@ -6835,7 +6832,7 @@ private fun Double?.shortTimeText(): String? {
     val millis = (timestamp * 1000).toLong()
     return runCatching {
         DateTimeFormatter
-            .ofLocalizedDateTime(FormatStyle.SHORT)
+            .ofLocalizedTime(FormatStyle.SHORT)
             .withLocale(Locale.getDefault())
             .withZone(ZoneId.systemDefault())
             .format(Instant.ofEpochMilli(millis))

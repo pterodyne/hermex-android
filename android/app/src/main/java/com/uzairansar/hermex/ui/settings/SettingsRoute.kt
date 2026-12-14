@@ -43,8 +43,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -209,11 +207,9 @@ fun SettingsRoute(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    MaterialTheme(shapes = Shapes(
-        extraSmall = RoundedCornerShape(0.dp), small = RoundedCornerShape(0.dp),
-        medium = RoundedCornerShape(0.dp), large = RoundedCornerShape(0.dp),
-        extraLarge = RoundedCornerShape(0.dp),
-    )) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+    ) {
         Column(Modifier.fillMaxSize()) {
             SettingsHeader(onBack)
             LazyColumn(
@@ -222,12 +218,12 @@ fun SettingsRoute(
                 .navigationBarsPadding()
                 .testTag("settings_list"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 10.dp,
-                end = 10.dp,
-                top = 6.dp,
-                bottom = 16.dp,
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 36.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item {
                 SettingsSection(title = "Identity") {
@@ -714,9 +710,9 @@ fun SettingsRoute(
         }
         }
         SettingsDialogs(state, viewModel)
-        if (showProviders) {
-            ProvidersDialog(state = state, onDismiss = { showProviders = false })
-        }
+    }
+    if (showProviders) {
+        ProvidersDialog(state = state, onDismiss = { showProviders = false })
     }
 }
 
@@ -748,27 +744,25 @@ private fun SettingsSection(
     title: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var expanded by rememberSaveable(title) { mutableStateOf(title == "Appearance") }
     Column(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = localizedString(if (expanded) "Collapse" else "Expand")) {
-                    expanded = !expanded
-                }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(localizedString(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Image(painterResource(if (expanded) R.drawable.ic_hermex_chevron_down else R.drawable.ic_hermex_chevron_right),
-                contentDescription = null, modifier = Modifier.size(14.dp),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface))
-        }
-        if (expanded) Column(
+        Text(
+            text = localizedString(title).uppercase(),
+            modifier = Modifier.padding(start = 8.dp, bottom = 7.dp),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.secondary,
+        )
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .hermexGlass(
+                    shape = RoundedCornerShape(18.dp),
+                    castsShadow = false,
+                    surfaceLevel = HermexSurfaceLevel.Raised,
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             content = content,
         )
     }
@@ -776,7 +770,7 @@ private fun SettingsSection(
 
 @Composable
 private fun Modifier.settingsDialogChrome(): Modifier = hermexGlass(
-    shape = RectangleShape,
+    shape = HermexGlassShape,
     surfaceLevel = HermexSurfaceLevel.Floating,
     tintEnabled = false,
 )
