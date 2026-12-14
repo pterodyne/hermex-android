@@ -14,20 +14,29 @@ val releaseSigningEnvNames = listOf(
 val hasReleaseSigningEnv = releaseSigningEnvNames.all { name ->
     providers.environmentVariable(name).orNull?.isNotBlank() == true
 }
+val squareUpgradeTest = providers.gradleProperty("hermexSquareUpgradeTest").orNull == "true"
+val hermexApplicationId = if (squareUpgradeTest) "com.hermex.android" else "com.uzairansar.hermex"
+
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        if (squareUpgradeTest) variant.enable = false
+    }
+}
 
 android {
     namespace = "com.uzairansar.hermex"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.uzairansar.hermex"
+        applicationId = hermexApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
+        versionCode = if (squareUpgradeTest) 34 else 33
         versionName = "1.1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+        resValue("string", "hermex_shortcut_package", hermexApplicationId)
     }
 
     signingConfigs {
@@ -61,6 +70,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        resValues = true
         compose = true
     }
 
