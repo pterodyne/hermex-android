@@ -44,7 +44,7 @@ internal val LocalPhosphorGlow = staticCompositionLocalOf { false }
 internal val LocalTerminalPalette = staticCompositionLocalOf { false }
 
 private fun Modifier.crtScanlines(tint: Color): Modifier = drawWithCache {
-    val step = 3.dp.toPx().coerceAtLeast(3f)
+    val step = 6.dp.toPx().coerceAtLeast(6f)
     val thickness = (step / 3f).coerceAtLeast(1f)
     val stripe = lerp(Color.Black, tint, 0.5f).copy(alpha = 0.26f)
     onDrawWithContent {
@@ -250,10 +250,10 @@ fun HermexTheme(
     val glow = palette.terminal && crtEffects.glow
     val font = fontSettings.font.resolve(palette.terminal)
     val scale = fontSettings.size.factor
-    val glowRadius = with(LocalDensity.current) { 2.dp.toPx() }
+    val glowRadius = with(LocalDensity.current) { 3.dp.toPx() }
     val typography = remember(font, scale, glow, scheme.onSurface, glowRadius) {
         val family = font.composeFamily()
-        val shadow = if (glow) Shadow(scheme.onSurface.copy(alpha = 0.65f), blurRadius = glowRadius) else null
+        val shadow = if (glow) Shadow(scheme.onSurface, blurRadius = glowRadius) else null
         fun TextStyle.adapt() = copy(
             fontFamily = family,
             fontSize = if (fontSize.isSp) (fontSize.value * scale).sp else fontSize,

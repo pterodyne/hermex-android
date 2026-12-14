@@ -103,6 +103,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -553,6 +555,8 @@ fun ChatRoute(
     val transcriptListState = rememberLazyListState()
     val isTranscriptDragged by transcriptListState.interactionSource.collectIsDraggedAsState()
     var readingGestureActive by remember(sessionId) { mutableStateOf(false) }
+    var restoreComposerFocus by remember(sessionId) { mutableStateOf(false) }
+    val composerFocusRequester = remember(sessionId) { FocusRequester() }
     val canHideComposer = WindowInsets.ime.getBottom(density) == 0 && !state.isRecordingVoiceNote &&
         !state.isTranscribingVoiceNote && !isVoiceDictating && !isVoiceDictationTranscribing &&
         !listenPlaybackState.showsPlaybackBar
@@ -570,7 +574,14 @@ fun ChatRoute(
             !transcriptScrolling && readingGestureActive -> {
                 delay(120)
                 readingGestureActive = false
+                restoreComposerFocus = true
             }
+        }
+    }
+    LaunchedEffect(sessionId, showComposer, restoreComposerFocus, state.isViewingCachedData) {
+        if (showComposer && restoreComposerFocus) {
+            if (!state.isViewingCachedData) composerFocusRequester.requestFocus()
+            restoreComposerFocus = false
         }
     }
     var followsTranscriptBottom by remember(sessionId) { mutableStateOf(true) }
@@ -932,7 +943,10 @@ fun ChatRoute(
                                     ) break
                                     if (!change.pressed) {
                                         if (change.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
-                                            readingGestureActive = false
+                                            if (readingGestureActive) {
+                                                readingGestureActive = false
+                                                restoreComposerFocus = true
+                                            }
                                         }
                                         break
                                     }
@@ -1146,6 +1160,7 @@ fun ChatRoute(
                         }
                         ComposerSurface(
                             state = state,
+                            focusRequester = composerFocusRequester,
                             isVoiceDictating = isVoiceDictating,
                             isVoiceDictationTranscribing = isVoiceDictationTranscribing,
                             voiceDictationError = voiceDictationError,
@@ -2213,6 +2228,7 @@ private fun SlashAutocompleteSurface(
 @Composable
 private fun ComposerSurface(
     state: ChatUiState,
+    focusRequester: FocusRequester,
     isVoiceDictating: Boolean,
     isVoiceDictationTranscribing: Boolean,
     voiceDictationError: String?,
@@ -2312,6 +2328,7 @@ private fun ComposerSurface(
                 value = state.draft,
                 onValueChange = onDraftChange,
                 modifier = Modifier
+                    .focusRequester(focusRequester)
                     .fillMaxWidth()
                     .heightIn(min = 52.dp, max = 132.dp)
                     .padding(horizontal = 18.dp, vertical = 14.dp)
@@ -2349,7 +2366,8 @@ private fun ComposerSurface(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ComposerInlineIconButton(
+                val showStreamingAction = state.isStreaming && state.draft.isNotBlank()
+                if (!showStreamingAction) ComposerInlineIconButton(
                     label = localizedString("Attach"),
                     iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_plus,
                     onClick = onAttach,
@@ -2364,7 +2382,7 @@ private fun ComposerSurface(
                     glassed = false,
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
                 )
-                if (state.showsReasoningControl) {
+                if (state.showsReasoningControl && !showStreamingAction) {
                     HermexSelectorPill(
                         label = ReasoningEffortOption.titleFor(state.selectedReasoning),
                         onClick = onOpenReasoningPicker,
@@ -2376,7 +2394,7 @@ private fun ComposerSurface(
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 10.dp),
                     )
                 }
-                ComposerInlineIconButton(
+                if (!showStreamingAction) ComposerInlineIconButton(
                     label = localizedString("Voice dictation. Long press to record a voice note."),
                     iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_mic,
                     onClick = onVoiceDictation,
@@ -2408,23 +2426,21 @@ private fun ComposerSurface(
                     ),
                     modifier = Modifier.size(48.dp),
                 )
-            }
-            if (state.isStreaming && state.draft.isNotBlank()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    if (state.draft.trimStart().startsWith("/queue", ignoreCase = true)) {
-                        HermexPillButton(localizedString("Queue"), onSend, enabled = !state.isRunningSessionAction, filled = true)
-                    }
+                if (showStreamingAction) {
                     HermexPillButton(
                         streamingSendBehavior.actionLabel,
                         onStreamingSend,
+                        modifier = Modifier.heightIn(min = 48.dp),
                         enabled = !state.isRunningSessionAction,
                         filled = true,
                     )
+                    if (state.draft.trimStart().startsWith("/queue", ignoreCase = true)) {
+                        HermexPillButton(
+                            localizedString("Queue"), onSend,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            enabled = !state.isRunningSessionAction, filled = true,
+                        )
+                    }
                 }
             }
         }
