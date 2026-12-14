@@ -361,7 +361,7 @@ fun SessionListRoute(
                                 DropdownMenu(
                                     expanded = utilitiesExpanded,
                                     onDismissRequest = { utilitiesExpanded = false },
-                                    modifier = Modifier.width(232.dp).heightIn(max = 300.dp),
+                                    modifier = Modifier.width(160.dp).heightIn(max = 184.dp),
                                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                                 ) {
                                     UtilityRows(
@@ -369,9 +369,10 @@ fun SessionListRoute(
                                         onOpenPanel = { utilitiesExpanded = false; onOpenPanel(it) },
                                         onOpenKanban = { utilitiesExpanded = false; onOpenKanban() },
                                     )
-                                    TextButton(onClick = { utilitiesExpanded = false; onOpenSettings() }) {
-                                        Text(localizedString("Settings"))
-                                    }
+                                    UtilityRow(localizedString("Settings"), R.drawable.ic_hermex_tools_wrench, {
+                                        utilitiesExpanded = false
+                                        onOpenSettings()
+                                    })
                                 }
                             }
                         }
@@ -496,7 +497,7 @@ fun SessionListRoute(
                         DropdownMenu(
                             expanded = profilesExpanded,
                             onDismissRequest = { profilesExpanded = false },
-                            modifier = Modifier.width(264.dp).heightIn(max = 300.dp),
+                            modifier = Modifier.width(192.dp).heightIn(max = 208.dp),
                             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                         ) {
                             ActiveProfileSection(state, expanded = true, onToggleExpanded = { profilesExpanded = false }) {
@@ -948,10 +949,7 @@ private fun UtilityRows(
     onOpenKanban: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         val rows = buildList {
             if (settings.showTasks) add(UtilityDestination(R.string.nav_tasks, R.drawable.ic_lucide_calendar_clock) { onOpenPanel("tasks") })
@@ -1052,7 +1050,7 @@ private fun ProfileOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 42.dp, end = 24.dp)
+            .padding(horizontal = 8.dp)
             .clip(shape)
             .then(
                 if (selected) {
@@ -1065,7 +1063,7 @@ private fun ProfileOptionRow(
             )
             .clickable(enabled = enabled && !selected, onClick = onClick)
             .semantics { this.selected = selected }
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .padding(start = 18.dp, end = 10.dp, top = 7.dp, bottom = 7.dp)
             .testTag("profile_option_${profile.name.orEmpty()}"),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -1132,15 +1130,15 @@ private fun UtilityRow(
             .fillMaxWidth()
             .clip(HermexCardShape)
             .clickable(onClick = onOpen)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SidebarUtilityIcon(iconRes = iconRes)
         Text(
             title,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
