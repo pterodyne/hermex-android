@@ -1,5 +1,7 @@
 package com.uzairansar.hermex.ui.onboarding
 
+import com.uzairansar.hermex.data.preferences.readLegacyServerSuggestion
+
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -155,6 +157,14 @@ private fun OnboardingRouteContent(
     var hasCopiedAgentPrompt by rememberSaveable { mutableStateOf(false) }
     var hasBypassedCopyReminder by rememberSaveable { mutableStateOf(false) }
     var isShowingCopyReminder by rememberSaveable { mutableStateOf(false) }
+
+    val applicationContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(applicationContext, viewModel) {
+        val suggestion = applicationContext.readLegacyServerSuggestion() ?: return@LaunchedEffect
+        if (viewModel.suggestLegacyServer(suggestion) && pagerState.currentPage == 0 && !pagerState.isScrollInProgress) {
+            pagerState.scrollToPage(OnboardingFlowPolicy.ConnectPageIndex)
+        }
+    }
 
     LaunchedEffect(state.isConnected) {
         if (state.isConnected) latestOnConnected()

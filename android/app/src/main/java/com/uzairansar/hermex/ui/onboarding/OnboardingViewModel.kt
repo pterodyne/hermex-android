@@ -32,6 +32,14 @@ class OnboardingViewModel(
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<OnboardingUiState> = _state
 
+    fun suggestLegacyServer(url: String): Boolean {
+        if (authRepository.servers.value.servers.isNotEmpty() ||
+            _state.value.serverUrl.isNotBlank() || savedStateHandle?.contains(SAVED_SERVER_URL) == true
+        ) return false
+        updateServerUrl(url)
+        return true
+    }
+
     fun updateServerUrl(value: String) = _state.update {
         val boundedValue = SavedStatePolicy.boundedInput(value)
         savedStateHandle?.setBoundedString(SAVED_SERVER_URL, boundedValue)
