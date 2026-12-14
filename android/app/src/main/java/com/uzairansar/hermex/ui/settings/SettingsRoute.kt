@@ -237,6 +237,16 @@ fun SettingsRoute(
             }
             item {
                 SettingsSection(title = "Appearance") {
+                    SettingsPickerRow(
+                        label = localizedString("Color palette"),
+                        value = state.squarePalette.label,
+                        iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
+                        onClick = {
+                            val palettes = com.uzairansar.hermex.data.preferences.SquarePalette.entries
+                            viewModel.setSquarePalette(palettes[(state.squarePalette.ordinal + 1) % palettes.size])
+                        },
+                    )
+                    SettingsDivider()
                     SettingsToggleRow(
                         label = localizedString("Fullscreen"),
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_eye_slash,

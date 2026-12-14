@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.uzairansar.hermex.data.preferences.AppThemeMode
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.core.view.WindowCompat
+import com.uzairansar.hermex.data.preferences.SquarePalette
 
 private const val HermexRootBackdropKey = "hermex-root-backdrop"
 
@@ -61,6 +62,34 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0x3DEBEBF5),
     error = Color(0xFFFF453A),
 )
+
+internal fun squareColorScheme(palette: SquarePalette, dark: Boolean): androidx.compose.material3.ColorScheme {
+    val base = if (dark || palette.terminal) DarkColors else LightColors
+    val accent = when (palette) {
+        SquarePalette.AURORA -> if (dark) Color(0xFFB9A6FF) else Color(0xFF523490)
+        SquarePalette.EMBER -> if (dark) Color(0xFFFFAF91) else Color(0xFF8F381C)
+        SquarePalette.GLACIER -> if (dark) Color(0xFF8DDAEE) else Color(0xFF005667)
+        SquarePalette.CLASSIC -> return base
+        SquarePalette.TERMINAL -> Color(0xFF83F291)
+        SquarePalette.TERMINAL_AMBER -> Color(0xFFFFC266)
+        SquarePalette.TERMINAL_WHITE -> Color(0xFFF1F5FA)
+    }
+    if (!palette.terminal) return base.copy(primary = accent, onPrimary = if (dark) Color.Black else Color.White)
+    val raised = Color(0xFF101310)
+    val high = Color(0xFF191D19)
+    return base.copy(
+        primary = accent, onPrimary = Color.Black, primaryContainer = high, onPrimaryContainer = accent,
+        secondary = accent, onSecondary = Color.Black, secondaryContainer = high, onSecondaryContainer = accent,
+        tertiary = accent, onTertiary = Color.Black, tertiaryContainer = high, onTertiaryContainer = accent,
+        background = Color.Black, onBackground = accent, surface = raised, onSurface = accent,
+        surfaceVariant = high, onSurfaceVariant = accent, surfaceTint = accent,
+        surfaceDim = Color.Black, surfaceBright = high, surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = raised, surfaceContainer = raised, surfaceContainerHigh = high,
+        surfaceContainerHighest = high, inverseSurface = accent, inverseOnSurface = Color.Black,
+        inversePrimary = Color.Black, outline = accent.copy(alpha = 0.60f),
+        outlineVariant = accent.copy(alpha = 0.28f),
+    )
+}
 
 private val HermexTypography = Typography(
     headlineLarge = TextStyle(
@@ -161,9 +190,10 @@ fun HermexDarkContent(content: @Composable () -> Unit) {
 @Composable
 fun HermexTheme(
     themeMode: AppThemeMode = AppThemeMode.System,
+    palette: SquarePalette = SquarePalette.AURORA,
     content: @Composable () -> Unit,
 ) {
-    val darkTheme = when (themeMode) {
+    val darkTheme = palette.terminal || when (themeMode) {
         AppThemeMode.System -> isSystemInDarkTheme()
         AppThemeMode.Light -> false
         AppThemeMode.Dark -> true
@@ -189,7 +219,7 @@ fun HermexTheme(
     }
 
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = squareColorScheme(palette, darkTheme),
         typography = HermexTypography,
         shapes = HermexShapes,
     ) {

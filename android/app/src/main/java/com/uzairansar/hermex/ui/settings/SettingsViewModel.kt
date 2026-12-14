@@ -30,6 +30,7 @@ import com.uzairansar.hermex.data.preferences.AppThemeMode
 import com.uzairansar.hermex.data.preferences.ChatDisplaySettings
 import com.uzairansar.hermex.data.preferences.DictationProviderPreference
 import com.uzairansar.hermex.data.preferences.LocalSettingsRepository
+import com.uzairansar.hermex.data.preferences.SquarePalette
 import com.uzairansar.hermex.data.preferences.MainPageDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionRowDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionIdentitySettings
@@ -68,6 +69,7 @@ private data class ServerSettingsResults(
 data class SettingsUiState(
     val themeMode: AppThemeMode = AppThemeMode.System,
     val hideStatusBar: Boolean = false,
+    val squarePalette: SquarePalette = SquarePalette.AURORA,
     val tintPrimaryActionsWithThemeColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val sessionIdentitySettings: SessionIdentitySettings = SessionIdentitySettings(),
@@ -263,6 +265,11 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
+            localSettingsRepository.squarePalette.collectLatest { palette ->
+                _state.update { it.copy(squarePalette = palette) }
+            }
+        }
+        viewModelScope.launch {
             localSettingsRepository.streamingSendBehavior.collectLatest { behavior ->
                 _state.update { it.copy(streamingSendBehavior = behavior) }
             }
@@ -337,6 +344,13 @@ class SettingsViewModel(
 
     private val activeServerId: String?
         get() = _state.value.serverSnapshot.activeServerId
+
+    fun setSquarePalette(palette: SquarePalette) {
+        viewModelScope.launch {
+            runSuspendCatching { localSettingsRepository.setSquarePalette(palette) }
+                .onFailure { error -> _state.update { it.copy(error = error.message ?: "Could not update palette.") } }
+        }
+    }
 
     fun setHideStatusBar(hidden: Boolean) {
         viewModelScope.launch {

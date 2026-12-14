@@ -74,6 +74,9 @@ fun HermexApp(
     val navController = rememberNavController()
     val authState by container.authRepository.state.collectAsStateWithLifecycle()
     val hideStatusBar by container.localSettingsRepository.hideStatusBar.collectAsStateWithLifecycle(false)
+    val squarePalette by container.localSettingsRepository.squarePalette.collectAsStateWithLifecycle(
+        com.uzairansar.hermex.data.preferences.SquarePalette.AURORA,
+    )
     val rootView = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(rootView, hideStatusBar) {
         val window = (rootView.context as? android.app.Activity)?.window ?: return@LaunchedEffect
@@ -112,7 +115,7 @@ fun HermexApp(
     val profileShortcutPublisher = remember(context) { ProfileShortcutPublisher(context) }
 
     container.secureStorageFailure?.let {
-        HermexTheme(themeMode = themeMode) {
+        HermexTheme(themeMode = themeMode, palette = squarePalette) {
             SecureStorageRecoveryScreen(onResetSecureStorage)
         }
         return
@@ -142,7 +145,7 @@ fun HermexApp(
     }
 
     if (!restoredSessionValidationComplete) {
-        HermexTheme(themeMode = themeMode) {
+        HermexTheme(themeMode = themeMode, palette = squarePalette) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(strokeWidth = 2.dp)
             }
@@ -232,7 +235,7 @@ fun HermexApp(
         }
     }
 
-    HermexTheme(themeMode = themeMode) {
+    HermexTheme(themeMode = themeMode, palette = squarePalette) {
         CompositionLocalProvider(LocalHermexHapticsEnabled provides hapticsEnabled) {
             NavHost(
                 navController = navController,

@@ -77,6 +77,11 @@ class LocalSettingsRepository(context: Context) {
     private val dataStore = context.applicationContext.localSettingsDataStore
 
     val hideStatusBar: Flow<Boolean> = dataStore.data.map { it[HIDE_STATUS_BAR] ?: false }
+    val squarePalette: Flow<SquarePalette> = dataStore.data.map { SquarePalette.fromStorage(it[SQUARE_PALETTE]) }
+
+    suspend fun setSquarePalette(palette: SquarePalette) {
+        dataStore.edit { it[SQUARE_PALETTE] = palette.name }
+    }
 
     suspend fun setHideStatusBar(hidden: Boolean) {
         dataStore.edit { it[HIDE_STATUS_BAR] = hidden }
@@ -438,6 +443,7 @@ class LocalSettingsRepository(context: Context) {
         val MODEL_KEY_JSON = Json { ignoreUnknownKeys = true }
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val HIDE_STATUS_BAR = booleanPreferencesKey("appearance.hideStatusBar")
+        val SQUARE_PALETTE = stringPreferencesKey("appearance.squarePalette")
         val STREAMING_SEND_BEHAVIOR = stringPreferencesKey("streamingSendBehavior")
         val DICTATION_PROVIDER_PREFERENCE = stringPreferencesKey("composerSTTProviderPreference")
         val TINTS_PRIMARY_ACTIONS_WITH_THEME_COLOR = booleanPreferencesKey("appearance.tintsPrimaryActionsWithThemeColor")
