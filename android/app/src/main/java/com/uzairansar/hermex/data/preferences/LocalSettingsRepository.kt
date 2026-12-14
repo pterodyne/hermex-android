@@ -1,6 +1,8 @@
 package com.uzairansar.hermex.data.preferences
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -19,7 +21,64 @@ import java.util.Locale
 private val Context.localSettingsDataStore by preferencesDataStore(
     name = "hermex_local_settings",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    produceMigrations = { context ->
+        listOf(LegacyAppearanceMigration { context.legacyAppearanceDataStore.data.first() })
+    },
 )
+
+private val Context.legacyAppearanceDataStore by preferencesDataStore(name = "hermex_appearance_preferences")
+
+internal class LegacyAppearanceMigration(private val readLegacy: suspend () -> Preferences) : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[COMPLETE] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val legacy = try {
+            readLegacy()
+        } catch (_: androidx.datastore.core.CorruptionException) {
+            // A corrupt legacy appearance file must not prevent the new app from starting.
+            emptyPreferences()
+        }
+        val result = currentData.toMutablePreferences()
+        fun <T> copy(old: Preferences.Key<T>, target: Preferences.Key<T>, convert: (T) -> T? = { it }) {
+            if (currentData[target] == null) legacy[old]?.let(convert)?.let { result[target] = it }
+        }
+        fun option(old: String, target: Preferences.Key<String>, names: Set<String>) {
+            copy(stringPreferencesKey(old), target) { it.takeIf { name -> name in names } }
+        }
+        copy(stringPreferencesKey("theme_mode"), AppearanceKeys.THEME_MODE) {
+            when (it) {
+                "SYSTEM" -> AppThemeMode.System.storageValue
+                "LIGHT" -> AppThemeMode.Light.storageValue
+                "DARK" -> AppThemeMode.Dark.storageValue
+                else -> null
+            }
+        }
+        option("theme_style", AppearanceKeys.SQUARE_PALETTE, SquarePalette.entries.map { it.name }.toSet())
+        option("theme_font", AppearanceKeys.SQUARE_FONT, SquareFont.entries.map { it.name }.toSet())
+        option("theme_font_size", AppearanceKeys.SQUARE_FONT_SIZE, SquareFontSize.entries.map { it.name }.toSet())
+        copy(booleanPreferencesKey("hide_status_bar"), AppearanceKeys.HIDE_STATUS_BAR)
+        copy(booleanPreferencesKey("terminal_scanlines"), AppearanceKeys.CRT_SCANLINES)
+        copy(booleanPreferencesKey("terminal_phosphor_glow"), AppearanceKeys.CRT_GLOW)
+        result[COMPLETE] = true
+        return result.toPreferences()
+    }
+
+    override suspend fun cleanUp() = Unit // Keep the old store intact for rollback.
+
+    private companion object {
+        val COMPLETE = booleanPreferencesKey("migration.legacyAppearanceV1")
+    }
+}
+
+private object AppearanceKeys {
+    val THEME_MODE = stringPreferencesKey("theme_mode")
+    val HIDE_STATUS_BAR = booleanPreferencesKey("appearance.hideStatusBar")
+    val SQUARE_PALETTE = stringPreferencesKey("appearance.squarePalette")
+    val SQUARE_FONT = stringPreferencesKey("appearance.squareFont")
+    val SQUARE_FONT_SIZE = stringPreferencesKey("appearance.squareFontSize")
+    val CRT_SCANLINES = booleanPreferencesKey("appearance.crtScanlines")
+    val CRT_GLOW = booleanPreferencesKey("appearance.crtGlow")
+}
 
 fun defaultRtlChatLayoutEnabled(locale: Locale = Locale.getDefault()): Boolean =
     locale.language.lowercase(Locale.US) in setOf("ar", "fa", "he", "iw", "ps", "sd", "ug", "ur", "yi")
@@ -456,13 +515,13 @@ class LocalSettingsRepository(context: Context) {
 
     private companion object {
         val MODEL_KEY_JSON = Json { ignoreUnknownKeys = true }
-        val THEME_MODE = stringPreferencesKey("theme_mode")
-        val HIDE_STATUS_BAR = booleanPreferencesKey("appearance.hideStatusBar")
-        val SQUARE_PALETTE = stringPreferencesKey("appearance.squarePalette")
-        val SQUARE_FONT = stringPreferencesKey("appearance.squareFont")
-        val SQUARE_FONT_SIZE = stringPreferencesKey("appearance.squareFontSize")
-        val CRT_SCANLINES = booleanPreferencesKey("appearance.crtScanlines")
-        val CRT_GLOW = booleanPreferencesKey("appearance.crtGlow")
+        val THEME_MODE = AppearanceKeys.THEME_MODE
+        val HIDE_STATUS_BAR = AppearanceKeys.HIDE_STATUS_BAR
+        val SQUARE_PALETTE = AppearanceKeys.SQUARE_PALETTE
+        val SQUARE_FONT = AppearanceKeys.SQUARE_FONT
+        val SQUARE_FONT_SIZE = AppearanceKeys.SQUARE_FONT_SIZE
+        val CRT_SCANLINES = AppearanceKeys.CRT_SCANLINES
+        val CRT_GLOW = AppearanceKeys.CRT_GLOW
         val STREAMING_SEND_BEHAVIOR = stringPreferencesKey("streamingSendBehavior")
         val DICTATION_PROVIDER_PREFERENCE = stringPreferencesKey("composerSTTProviderPreference")
         val TINTS_PRIMARY_ACTIONS_WITH_THEME_COLOR = booleanPreferencesKey("appearance.tintsPrimaryActionsWithThemeColor")
