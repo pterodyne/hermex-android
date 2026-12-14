@@ -187,7 +187,12 @@ class LocalSettingsRepository(context: Context) {
     }
 
     suspend fun setSquarePalette(palette: SquarePalette) {
-        dataStore.edit { it[SQUARE_PALETTE] = palette.name }
+        dataStore.edit {
+            it[SQUARE_PALETTE] = palette.name
+            it.remove(AppearanceKeys.CUSTOM_FOREGROUND)
+            it.remove(AppearanceKeys.CUSTOM_BACKGROUND)
+            it.remove(AppearanceKeys.CUSTOM_INTERLACE)
+        }
     }
 
     suspend fun setHideStatusBar(hidden: Boolean) {

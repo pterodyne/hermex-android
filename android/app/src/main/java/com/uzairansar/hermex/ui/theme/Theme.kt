@@ -104,10 +104,10 @@ internal fun squareColorScheme(palette: SquarePalette, dark: Boolean, colors: Th
     if (foreground == null && background == null) return preset
     val bg = background ?: preset.background.copy(alpha = 1f)
     val preferred = foreground ?: preset.onSurface
-    val text = readableMarkdownForeground(preferred, bg)
+    val text = readableThemeTint(preferred, bg)
     val raised = lerp(bg, text, 0.07f)
     val high = lerp(bg, text, 0.12f)
-    val surfaceText = readableMarkdownForeground(preferred, high)
+    val surfaceText = readableThemeTint(preferred, high)
     val ink = readableMarkdownForeground(bg, text)
     return preset.copy(
         background = bg, onBackground = text, surface = raised, onSurface = surfaceText,
@@ -121,6 +121,21 @@ internal fun squareColorScheme(palette: SquarePalette, dark: Boolean, colors: Th
         outlineVariant = surfaceText.copy(alpha = 0.28f),
         inverseSurface = text, inverseOnSurface = ink, inversePrimary = ink,
     )
+}
+
+private fun readableThemeTint(preferred: Color, background: Color): Color {
+    val endpoint = readableMarkdownForeground(preferred, background)
+    if (endpoint == preferred) return preferred
+    // Move only as far toward the contrast endpoint as needed, preserving the tint.
+    var low = 0f
+    var high = 1f
+    val bg = background.luminance()
+    repeat(12) {
+        val mid = (low + high) / 2f
+        val fg = lerp(preferred, endpoint, mid).luminance()
+        if ((maxOf(bg, fg) + .05f) / (minOf(bg, fg) + .05f) >= 4.5f) high = mid else low = mid
+    }
+    return lerp(preferred, endpoint, high)
 }
 
 private fun presetColorScheme(palette: SquarePalette, dark: Boolean): androidx.compose.material3.ColorScheme {

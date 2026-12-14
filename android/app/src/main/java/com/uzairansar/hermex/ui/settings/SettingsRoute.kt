@@ -268,6 +268,9 @@ fun SettingsRoute(
                         options = SquarePalette.entries, labelFor = { it.label }, onSelected = viewModel::setSquarePalette,
                     )
                     ThemeColorEditor(state, viewModel::setThemeColors)
+                    if (state.themeColors != ThemeColors()) {
+                        SettingsFootnote("Selecting a built-in palette resets the custom colors.")
+                    }
                     SettingsDivider()
                     SettingsToggleRow(
                         label = localizedString("Fullscreen"),
@@ -1008,7 +1011,7 @@ private fun ThemeColorEditor(state: SettingsUiState, onSave: (ThemeColors) -> Un
                 Text(localizedString("Theme preview"), color = preview.onBackground,
                     modifier = Modifier.fillMaxWidth().background(preview.background.copy(alpha = 1f)).padding(12.dp))
                 if (requestedForeground != null && requestedForeground != preview.onBackground) {
-                    Text(localizedString("This foreground is too close to the background. A readable color will be used instead."))
+                    Text(localizedString("The foreground shade is adjusted for contrast while keeping its hue."))
                 }
                 ThemeHexField("Foreground", foreground) { foreground = it }
                 ThemeHexField("Background", background) { background = it }
