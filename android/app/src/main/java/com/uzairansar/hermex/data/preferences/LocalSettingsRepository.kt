@@ -76,6 +76,12 @@ data class SessionIdentitySettings(
 class LocalSettingsRepository(context: Context) {
     private val dataStore = context.applicationContext.localSettingsDataStore
 
+    val hideStatusBar: Flow<Boolean> = dataStore.data.map { it[HIDE_STATUS_BAR] ?: false }
+
+    suspend fun setHideStatusBar(hidden: Boolean) {
+        dataStore.edit { it[HIDE_STATUS_BAR] = hidden }
+    }
+
     val themeMode: Flow<AppThemeMode> = dataStore.data.map { preferences ->
         AppThemeMode.fromStorageValue(preferences[THEME_MODE])
     }
@@ -431,6 +437,7 @@ class LocalSettingsRepository(context: Context) {
     private companion object {
         val MODEL_KEY_JSON = Json { ignoreUnknownKeys = true }
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val HIDE_STATUS_BAR = booleanPreferencesKey("appearance.hideStatusBar")
         val STREAMING_SEND_BEHAVIOR = stringPreferencesKey("streamingSendBehavior")
         val DICTATION_PROVIDER_PREFERENCE = stringPreferencesKey("composerSTTProviderPreference")
         val TINTS_PRIMARY_ACTIONS_WITH_THEME_COLOR = booleanPreferencesKey("appearance.tintsPrimaryActionsWithThemeColor")

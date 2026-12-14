@@ -73,6 +73,21 @@ fun HermexApp(
     val usesRegularWidthShell = usesRegularWidthSessionLayout(currentWindowWidthDp())
     val navController = rememberNavController()
     val authState by container.authRepository.state.collectAsStateWithLifecycle()
+    val hideStatusBar by container.localSettingsRepository.hideStatusBar.collectAsStateWithLifecycle(false)
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(rootView, hideStatusBar) {
+        val window = (rootView.context as? android.app.Activity)?.window ?: return@LaunchedEffect
+        val statusBars = androidx.core.view.WindowInsetsCompat.Type.statusBars()
+        androidx.core.view.WindowCompat.getInsetsController(window, rootView).apply {
+            if (hideStatusBar) {
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(statusBars)
+            } else {
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                show(statusBars)
+            }
+        }
+    }
     val themeMode by container.localSettingsRepository.themeMode.collectAsStateWithLifecycle(
         initialValue = com.uzairansar.hermex.data.preferences.AppThemeMode.System,
     )

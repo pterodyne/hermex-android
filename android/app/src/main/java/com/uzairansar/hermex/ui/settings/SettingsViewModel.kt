@@ -67,6 +67,7 @@ private data class ServerSettingsResults(
 
 data class SettingsUiState(
     val themeMode: AppThemeMode = AppThemeMode.System,
+    val hideStatusBar: Boolean = false,
     val tintPrimaryActionsWithThemeColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val sessionIdentitySettings: SessionIdentitySettings = SessionIdentitySettings(),
@@ -257,6 +258,11 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
+            localSettingsRepository.hideStatusBar.collectLatest { hidden ->
+                _state.update { it.copy(hideStatusBar = hidden) }
+            }
+        }
+        viewModelScope.launch {
             localSettingsRepository.streamingSendBehavior.collectLatest { behavior ->
                 _state.update { it.copy(streamingSendBehavior = behavior) }
             }
@@ -331,6 +337,13 @@ class SettingsViewModel(
 
     private val activeServerId: String?
         get() = _state.value.serverSnapshot.activeServerId
+
+    fun setHideStatusBar(hidden: Boolean) {
+        viewModelScope.launch {
+            runSuspendCatching { localSettingsRepository.setHideStatusBar(hidden) }
+                .onFailure { error -> _state.update { it.copy(error = error.message ?: "Could not update appearance.") } }
+        }
+    }
 
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch {

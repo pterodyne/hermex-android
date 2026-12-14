@@ -237,6 +237,14 @@ fun SettingsRoute(
             }
             item {
                 SettingsSection(title = "Appearance") {
+                    SettingsToggleRow(
+                        label = localizedString("Fullscreen"),
+                        iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_eye_slash,
+                        value = state.hideStatusBar,
+                        onValueChange = viewModel::setHideStatusBar,
+                    )
+                    SettingsFootnote("Hide the Android status bar. Swipe down from the top edge to show it temporarily.")
+                    SettingsDivider()
                     SettingsPickerRow(
                         label = localizedString("Theme"),
                         value = state.themeMode.label,
