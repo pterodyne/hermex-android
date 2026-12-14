@@ -107,7 +107,7 @@ import com.uzairansar.hermex.data.repository.AuthState
 import com.uzairansar.hermex.ui.ShortcutDestination
 import com.uzairansar.hermex.ui.ProfileShortcutPublisher
 import com.uzairansar.hermex.ui.SavedStatePolicy
-import com.uzairansar.hermex.ui.theme.HermesHeaderLogo
+
 import com.uzairansar.hermex.ui.theme.HermexCardShape
 import com.uzairansar.hermex.ui.theme.HermexColors
 import com.uzairansar.hermex.ui.theme.HermexGlassShape
@@ -795,12 +795,6 @@ private fun SessionsHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!searchExpanded) {
-            HermesHeaderLogo(
-                modifier = Modifier
-                    .width(160.dp)
-                    .height(46.dp),
-                tint = hermexColorFromHex(avatarColorHex) ?: HermexColors.HeaderGold,
-            )
             Spacer(Modifier.weight(1f))
         }
         SessionSearchChrome(

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item name="hermex_app_icon_default" type="mipmap">@mipmap/hermex_app_icon_light</item>
-    <item name="hermex_app_icon_default_preview" type="drawable">@drawable/hermex_app_icon_light</item>
+    <item name="hermex_app_icon_default" type="mipmap">@mipmap/ic_launcher_light</item>
+    <item name="hermex_app_icon_default_preview" type="drawable">@drawable/square_launcher_light_preview</item>
+    <color name="ic_launcher_background_light">#F3F3F3</color>
+    <color name="ic_launcher_background_dark">#040405</color>
 </resources>
