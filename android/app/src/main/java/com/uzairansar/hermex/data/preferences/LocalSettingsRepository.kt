@@ -78,6 +78,12 @@ class LocalSettingsRepository(context: Context) {
 
     val hideStatusBar: Flow<Boolean> = dataStore.data.map { it[HIDE_STATUS_BAR] ?: false }
     val squarePalette: Flow<SquarePalette> = dataStore.data.map { SquarePalette.fromStorage(it[SQUARE_PALETTE]) }
+    val crtEffects: Flow<CrtEffects> = dataStore.data.map {
+        CrtEffects(scanlines = it[CRT_SCANLINES] ?: false, glow = it[CRT_GLOW] ?: false)
+    }
+
+    suspend fun setCrtScanlines(enabled: Boolean) { dataStore.edit { it[CRT_SCANLINES] = enabled } }
+    suspend fun setCrtGlow(enabled: Boolean) { dataStore.edit { it[CRT_GLOW] = enabled } }
 
     suspend fun setSquarePalette(palette: SquarePalette) {
         dataStore.edit { it[SQUARE_PALETTE] = palette.name }
@@ -444,6 +450,8 @@ class LocalSettingsRepository(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val HIDE_STATUS_BAR = booleanPreferencesKey("appearance.hideStatusBar")
         val SQUARE_PALETTE = stringPreferencesKey("appearance.squarePalette")
+        val CRT_SCANLINES = booleanPreferencesKey("appearance.crtScanlines")
+        val CRT_GLOW = booleanPreferencesKey("appearance.crtGlow")
         val STREAMING_SEND_BEHAVIOR = stringPreferencesKey("streamingSendBehavior")
         val DICTATION_PROVIDER_PREFERENCE = stringPreferencesKey("composerSTTProviderPreference")
         val TINTS_PRIMARY_ACTIONS_WITH_THEME_COLOR = booleanPreferencesKey("appearance.tintsPrimaryActionsWithThemeColor")

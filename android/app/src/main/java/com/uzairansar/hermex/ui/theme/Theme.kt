@@ -28,8 +28,30 @@ import com.uzairansar.hermex.data.preferences.AppThemeMode
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.core.view.WindowCompat
 import com.uzairansar.hermex.data.preferences.SquarePalette
+import com.uzairansar.hermex.data.preferences.CrtEffects
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.lerp
 
 private const val HermexRootBackdropKey = "hermex-root-backdrop"
+internal val LocalPhosphorGlow = staticCompositionLocalOf { false }
+
+private fun Modifier.crtScanlines(tint: Color): Modifier = drawWithCache {
+    val step = 3.dp.toPx().coerceAtLeast(3f)
+    val thickness = (step / 3f).coerceAtLeast(1f)
+    val stripe = lerp(Color.Black, tint, 0.42f).copy(alpha = 0.13f)
+    onDrawWithContent {
+        drawContent()
+        var y = 0f
+        while (y + thickness <= size.height) {
+            drawRect(stripe, Offset(0f, y), Size(size.width, thickness))
+            y += step
+        }
+    }
+}
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF007AFF),
@@ -191,6 +213,7 @@ fun HermexDarkContent(content: @Composable () -> Unit) {
 fun HermexTheme(
     themeMode: AppThemeMode = AppThemeMode.System,
     palette: SquarePalette = SquarePalette.AURORA,
+    crtEffects: CrtEffects = CrtEffects(),
     content: @Composable () -> Unit,
 ) {
     val darkTheme = palette.terminal || when (themeMode) {
@@ -218,16 +241,29 @@ fun HermexTheme(
         }
     }
 
+    val scheme = squareColorScheme(palette, darkTheme)
+    val glow = palette.terminal && crtEffects.glow
+    val typography = if (glow) {
+        val shadow = Shadow(scheme.onSurface.copy(alpha = 0.38f), blurRadius = 3f)
+        HermexTypography.copy(
+            bodyLarge = HermexTypography.bodyLarge.copy(shadow = shadow),
+            bodyMedium = HermexTypography.bodyMedium.copy(shadow = shadow),
+            bodySmall = HermexTypography.bodySmall.copy(shadow = shadow),
+        )
+    } else HermexTypography
     MaterialTheme(
-        colorScheme = squareColorScheme(palette, darkTheme),
-        typography = HermexTypography,
+        colorScheme = scheme,
+        typography = typography,
         shapes = HermexShapes,
     ) {
         CompositionLocalProvider(
             LocalHermexHazeState provides hazeState,
             LocalHermexSurfaceTokens provides surfaceTokens,
+            LocalPhosphorGlow provides glow,
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().then(
+                if (palette.terminal && crtEffects.scanlines) Modifier.crtScanlines(scheme.onSurface) else Modifier,
+            )) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

@@ -255,6 +255,21 @@ fun SettingsRoute(
                     )
                     SettingsFootnote("Hide the Android status bar. Swipe down from the top edge to show it temporarily.")
                     SettingsDivider()
+                    if (state.squarePalette.terminal) {
+                        SettingsToggleRow(
+                            label = localizedString("CRT scanlines"),
+                            iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_wrap_line,
+                            value = state.crtEffects.scanlines,
+                            onValueChange = viewModel::setCrtScanlines,
+                        )
+                        SettingsToggleRow(
+                            label = localizedString("Phosphor glow"),
+                            iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
+                            value = state.crtEffects.glow,
+                            onValueChange = viewModel::setCrtGlow,
+                        )
+                        SettingsDivider()
+                    }
                     SettingsPickerRow(
                         label = localizedString("Theme"),
                         value = state.themeMode.label,

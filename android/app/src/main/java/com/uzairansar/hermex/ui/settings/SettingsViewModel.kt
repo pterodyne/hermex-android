@@ -31,6 +31,7 @@ import com.uzairansar.hermex.data.preferences.ChatDisplaySettings
 import com.uzairansar.hermex.data.preferences.DictationProviderPreference
 import com.uzairansar.hermex.data.preferences.LocalSettingsRepository
 import com.uzairansar.hermex.data.preferences.SquarePalette
+import com.uzairansar.hermex.data.preferences.CrtEffects
 import com.uzairansar.hermex.data.preferences.MainPageDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionRowDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionIdentitySettings
@@ -70,6 +71,7 @@ data class SettingsUiState(
     val themeMode: AppThemeMode = AppThemeMode.System,
     val hideStatusBar: Boolean = false,
     val squarePalette: SquarePalette = SquarePalette.AURORA,
+    val crtEffects: CrtEffects = CrtEffects(),
     val tintPrimaryActionsWithThemeColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val sessionIdentitySettings: SessionIdentitySettings = SessionIdentitySettings(),
@@ -270,6 +272,11 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
+            localSettingsRepository.crtEffects.collectLatest { effects ->
+                _state.update { it.copy(crtEffects = effects) }
+            }
+        }
+        viewModelScope.launch {
             localSettingsRepository.streamingSendBehavior.collectLatest { behavior ->
                 _state.update { it.copy(streamingSendBehavior = behavior) }
             }
@@ -344,6 +351,17 @@ class SettingsViewModel(
 
     private val activeServerId: String?
         get() = _state.value.serverSnapshot.activeServerId
+
+    fun setCrtScanlines(enabled: Boolean) = updateCrtEffects { localSettingsRepository.setCrtScanlines(enabled) }
+
+    fun setCrtGlow(enabled: Boolean) = updateCrtEffects { localSettingsRepository.setCrtGlow(enabled) }
+
+    private fun updateCrtEffects(update: suspend () -> Unit) {
+        viewModelScope.launch {
+            runSuspendCatching { update() }
+                .onFailure { error -> _state.update { it.copy(error = error.message ?: "Could not update CRT effects.") } }
+        }
+    }
 
     fun setSquarePalette(palette: SquarePalette) {
         viewModelScope.launch {
