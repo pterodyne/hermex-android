@@ -14,6 +14,8 @@ import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -271,18 +273,20 @@ private fun MarkdownAndroidView(
     val glow = com.uzairansar.hermex.ui.theme.LocalPhosphorGlow.current
 
     val linkColor = colorScheme.primary.toArgb()
-    val codeBackground = colorScheme.surfaceVariant.toArgb()
+    val codeSurface = colorScheme.surfaceVariant
+    val codeBackground = codeSurface.toArgb()
+    val codeForeground = readableMarkdownForeground(colorScheme.onSurfaceVariant, codeSurface).toArgb()
     val dividerColor = colorScheme.outlineVariant.toArgb()
     val isDarkTheme = colorScheme.background.luminance() < 0.5f
     val font = LocalSquareFont.current
     val proseTypeface = remember(context, font) { font.androidTypeface(context) }
     val proseSize = 15f * LocalSquareFontScale.current
     val latexTextSizePx = with(LocalDensity.current) { proseSize.sp.toPx() }
-    val markwon = remember(context, textColor, linkColor, codeBackground, dividerColor, isDarkTheme, latexTextSizePx) {
+    val markwon = remember(context, codeForeground, codeBackground, dividerColor, isDarkTheme, latexTextSizePx) {
         try {
             MarkdownRendererCache.get(
                 context = context.applicationContext,
-                textColor = textColor,
+                textColor = codeForeground,
                 codeBackground = codeBackground,
                 dividerColor = dividerColor,
                 isDarkTheme = isDarkTheme,
@@ -325,6 +329,7 @@ private fun MarkdownAndroidView(
         },
         factory = {
             TextView(it).apply {
+                if (android.os.Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
 
                 setTextColor(textColor)
                 setLinkTextColor(linkColor)
@@ -530,7 +535,7 @@ private fun ChatCodeBlock(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f), shape),
         ) {
             Row(
@@ -591,8 +596,15 @@ private fun CodeText(
             fontFamily = FontFamily.Monospace,
             lineHeight = 18.sp,
         ),
-        color = MaterialTheme.colorScheme.onSurface,
+        color = readableMarkdownForeground(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant),
     )
+}
+
+internal fun readableMarkdownForeground(preferred: Color, background: Color): Color {
+    val bg = background.luminance()
+    val fg = preferred.compositeOver(background).luminance()
+    if ((maxOf(bg, fg) + 0.05f) / (minOf(bg, fg) + 0.05f) >= 4.5f) return preferred
+    return if (bg > 0.179f) Color.Black else Color.White
 }
 
 private sealed interface MarkdownSegment {
