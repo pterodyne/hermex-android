@@ -15,11 +15,17 @@ val hasReleaseSigningEnv = releaseSigningEnvNames.all { name ->
     providers.environmentVariable(name).orNull?.isNotBlank() == true
 }
 val squareUpgradeTest = providers.gradleProperty("hermexSquareUpgradeTest").orNull == "true"
-val hermexApplicationId = if (squareUpgradeTest) "com.hermex.android" else "com.uzairansar.hermex"
+val squarePhonePreview = providers.gradleProperty("hermexSquarePhonePreview").orNull == "true"
+require(!(squareUpgradeTest && squarePhonePreview)) { "Choose only one Hermex test package." }
+val hermexApplicationId = when {
+    squareUpgradeTest -> "com.hermex.android"
+    squarePhonePreview -> "com.hermex.android.squarepreview"
+    else -> "com.uzairansar.hermex"
+}
 
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { variant ->
-        if (squareUpgradeTest) variant.enable = false
+        if (squareUpgradeTest || squarePhonePreview) variant.enable = false
     }
 }
 
