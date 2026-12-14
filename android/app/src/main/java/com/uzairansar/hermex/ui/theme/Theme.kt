@@ -40,11 +40,11 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
 
 private const val HermexRootBackdropKey = "hermex-root-backdrop"
-internal val LocalPhosphorGlow = staticCompositionLocalOf { false }
+internal val LocalPhosphorGlow = staticCompositionLocalOf<Shadow?> { null }
 internal val LocalTerminalPalette = staticCompositionLocalOf { false }
 
-private fun Modifier.crtScanlines(tint: Color): Modifier = drawWithCache {
-    val step = 6.dp.toPx().coerceAtLeast(6f)
+private fun Modifier.crtScanlines(tint: Color, pitchDp: Float): Modifier = drawWithCache {
+    val step = pitchDp.dp.toPx().coerceAtLeast(2f)
     val thickness = (step / 3f).coerceAtLeast(1f)
     val stripe = lerp(Color.Black, tint, 0.5f).copy(alpha = 0.26f)
     onDrawWithContent {
@@ -247,18 +247,20 @@ fun HermexTheme(
     }
 
     val scheme = squareColorScheme(palette, darkTheme)
-    val glow = palette.terminal && crtEffects.glow
+    val glowRadius = with(LocalDensity.current) { crtEffects.glowRadiusDp.dp.toPx() }
+    val glow = if (palette.terminal && glowRadius > 0f) {
+        Shadow(scheme.onSurface.copy(alpha = crtEffects.glowOpacity), blurRadius = glowRadius)
+    } else null
     val font = fontSettings.font.resolve(palette.terminal)
     val scale = fontSettings.size.factor
-    val glowRadius = with(LocalDensity.current) { 3.dp.toPx() }
-    val typography = remember(font, scale, glow, scheme.onSurface, glowRadius) {
+    val typography = remember(font, scale, glow) {
         val family = font.composeFamily()
-        val shadow = if (glow) Shadow(scheme.onSurface, blurRadius = glowRadius) else null
+
         fun TextStyle.adapt() = copy(
             fontFamily = family,
             fontSize = if (fontSize.isSp) (fontSize.value * scale).sp else fontSize,
             lineHeight = if (lineHeight.isSp) (lineHeight.value * scale).sp else lineHeight,
-            shadow = shadow,
+            shadow = glow,
         )
         HermexTypography.copy(
             displayLarge = HermexTypography.displayLarge.adapt(), displayMedium = HermexTypography.displayMedium.adapt(),
@@ -285,7 +287,9 @@ fun HermexTheme(
             LocalSquareFontScale provides scale,
         ) {
             Box(modifier = Modifier.fillMaxSize().then(
-                if (palette.terminal && crtEffects.scanlines) Modifier.crtScanlines(scheme.onSurface) else Modifier,
+                if (palette.terminal && crtEffects.scanlineScale > 0) {
+                    Modifier.crtScanlines(scheme.onSurface, crtEffects.scanlinePitchDp)
+                } else Modifier,
             )) {
                 Box(
                     modifier = Modifier

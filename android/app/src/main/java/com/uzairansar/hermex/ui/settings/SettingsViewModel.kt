@@ -365,9 +365,9 @@ class SettingsViewModel(
 
     fun setSquareFontSize(size: SquareFontSize) = updateAppearance { localSettingsRepository.setSquareFontSize(size) }
 
-    fun setCrtScanlines(enabled: Boolean) = updateAppearance { localSettingsRepository.setCrtScanlines(enabled) }
+    fun setCrtScanlineScale(level: Int) = updateAppearance { localSettingsRepository.setCrtScanlineScale(level) }
 
-    fun setCrtGlow(enabled: Boolean) = updateAppearance { localSettingsRepository.setCrtGlow(enabled) }
+    fun setCrtGlowStrength(level: Int) = updateAppearance { localSettingsRepository.setCrtGlowStrength(level) }
 
     private fun updateAppearance(update: suspend () -> Unit) {
         viewModelScope.launch {

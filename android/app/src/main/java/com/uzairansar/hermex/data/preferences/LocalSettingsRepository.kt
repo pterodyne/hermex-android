@@ -5,6 +5,7 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -78,6 +79,8 @@ private object AppearanceKeys {
     val SQUARE_FONT_SIZE = stringPreferencesKey("appearance.squareFontSize")
     val CRT_SCANLINES = booleanPreferencesKey("appearance.crtScanlines")
     val CRT_GLOW = booleanPreferencesKey("appearance.crtGlow")
+    val CRT_SCANLINE_SCALE = intPreferencesKey("appearance.crtScanlineScale")
+    val CRT_GLOW_STRENGTH = intPreferencesKey("appearance.crtGlowStrength")
 }
 
 fun defaultRtlChatLayoutEnabled(locale: Locale = Locale.getDefault()): Boolean =
@@ -147,11 +150,18 @@ class LocalSettingsRepository(context: Context) {
     suspend fun setSquareFont(font: SquareFont) { dataStore.edit { it[SQUARE_FONT] = font.name } }
     suspend fun setSquareFontSize(size: SquareFontSize) { dataStore.edit { it[SQUARE_FONT_SIZE] = size.name } }
     val crtEffects: Flow<CrtEffects> = dataStore.data.map {
-        CrtEffects(scanlines = it[CRT_SCANLINES] ?: false, glow = it[CRT_GLOW] ?: false)
+        CrtEffects.fromStorage(
+            it[AppearanceKeys.CRT_SCANLINE_SCALE], it[AppearanceKeys.CRT_GLOW_STRENGTH],
+            it[CRT_SCANLINES] ?: false, it[CRT_GLOW] ?: false,
+        )
     }
 
-    suspend fun setCrtScanlines(enabled: Boolean) { dataStore.edit { it[CRT_SCANLINES] = enabled } }
-    suspend fun setCrtGlow(enabled: Boolean) { dataStore.edit { it[CRT_GLOW] = enabled } }
+    suspend fun setCrtScanlineScale(level: Int) {
+        dataStore.edit { it[AppearanceKeys.CRT_SCANLINE_SCALE] = level.coerceIn(0, 100) }
+    }
+    suspend fun setCrtGlowStrength(level: Int) {
+        dataStore.edit { it[AppearanceKeys.CRT_GLOW_STRENGTH] = level.coerceIn(0, 100) }
+    }
 
     suspend fun setSquarePalette(palette: SquarePalette) {
         dataStore.edit { it[SQUARE_PALETTE] = palette.name }

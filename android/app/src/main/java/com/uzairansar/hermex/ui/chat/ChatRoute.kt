@@ -69,6 +69,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -580,7 +587,10 @@ fun ChatRoute(
     }
     LaunchedEffect(sessionId, showComposer, restoreComposerFocus, state.isViewingCachedData) {
         if (showComposer && restoreComposerFocus) {
-            if (!state.isViewingCachedData) composerFocusRequester.requestFocus()
+            if (!state.isViewingCachedData) {
+                withFrameNanos { }
+                composerFocusRequester.requestFocus()
+            }
             restoreComposerFocus = false
         }
     }
@@ -1136,7 +1146,10 @@ fun ChatRoute(
                         ),
                     ),
             )
-            if (showComposer) Box(
+            AnimatedVisibility(
+                visible = showComposer,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(160)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -2254,6 +2267,17 @@ private fun ComposerSurface(
     loadAttachmentFile: suspend (String) -> FileResponse?,
 ) {
     var previewAttachment by remember { mutableStateOf<UploadResponse?>(null) }
+    val draftField = rememberTextFieldState(initialText = state.draft)
+    val currentDraft by androidx.compose.runtime.rememberUpdatedState(state.draft)
+    val updateDraft by androidx.compose.runtime.rememberUpdatedState(onDraftChange)
+    LaunchedEffect(state.draft) {
+        if (draftField.text.toString() != state.draft) draftField.setTextAndPlaceCursorAtEnd(state.draft)
+    }
+    LaunchedEffect(draftField) {
+        snapshotFlow { draftField.text.toString() }.collect { text ->
+            if (text != currentDraft) updateDraft(text)
+        }
+    }
     val messageDescription = localizedString("message").replaceFirstChar { character ->
         if (character.isLowerCase()) character.titlecase() else character.toString()
     }
@@ -2325,8 +2349,8 @@ private fun ComposerSurface(
                 )
             }
             BasicTextField(
-                value = state.draft,
-                onValueChange = onDraftChange,
+                state = draftField,
+                keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
                 modifier = Modifier
                     .focusRequester(focusRequester)
                     .fillMaxWidth()
@@ -2342,7 +2366,7 @@ private fun ComposerSurface(
                     },
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { innerTextField ->
+                decorator = { innerTextField ->
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.TopStart,

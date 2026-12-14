@@ -269,8 +269,7 @@ private fun MarkdownAndroidView(
     val colorScheme = MaterialTheme.colorScheme
     val textColor = colorScheme.onSurface.toArgb()
     val glow = com.uzairansar.hermex.ui.theme.LocalPhosphorGlow.current
-    val glowRadius = with(LocalDensity.current) { 3.dp.toPx() }
-    val glowColor = colorScheme.onSurface.toArgb()
+
     val linkColor = colorScheme.primary.toArgb()
     val codeBackground = colorScheme.surfaceVariant.toArgb()
     val dividerColor = colorScheme.outlineVariant.toArgb()
@@ -338,7 +337,7 @@ private fun MarkdownAndroidView(
             textView.typeface = proseTypeface
             textView.textSize = proseSize
             textView.setTextColor(textColor)
-            textView.setShadowLayer(if (glow) glowRadius else 0f, 0f, 0f, glowColor)
+            textView.setShadowLayer(glow?.blurRadius ?: 0f, 0f, 0f, glow?.color?.toArgb() ?: 0)
             textView.setLinkTextColor(linkColor)
             textView.setHorizontallyScrolling(false)
             textView.isHorizontalScrollBarEnabled = false

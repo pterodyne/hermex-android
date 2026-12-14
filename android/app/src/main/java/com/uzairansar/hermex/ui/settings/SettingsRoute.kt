@@ -38,6 +38,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Slider
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -95,6 +98,10 @@ import com.uzairansar.hermex.data.preferences.AppThemeMode
 import com.uzairansar.hermex.data.preferences.DictationProviderPreference
 import com.uzairansar.hermex.data.preferences.LocalSettingsRepository
 import com.uzairansar.hermex.data.preferences.StreamingSendBehavior
+import com.uzairansar.hermex.data.preferences.SquareFont
+import com.uzairansar.hermex.data.preferences.SquareFontSize
+import com.uzairansar.hermex.data.preferences.SquarePalette
+import kotlin.math.roundToInt
 import com.uzairansar.hermex.data.repository.AuthRepository
 import com.uzairansar.hermex.data.repository.AuthState
 import com.uzairansar.hermex.data.repository.CacheMaintenanceRepository
@@ -237,31 +244,21 @@ fun SettingsRoute(
             }
             item {
                 SettingsSection(title = "Appearance") {
-                    SettingsPickerRow(
-                        label = localizedString("Font"), value = state.squareTypography.font.label,
+                    SettingsDropdownRow(
+                        label = "Font", value = state.squareTypography.font,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_wrap_line,
-                        onClick = {
-                            val fonts = com.uzairansar.hermex.data.preferences.SquareFont.entries
-                            viewModel.setSquareFont(fonts[(state.squareTypography.font.ordinal + 1) % fonts.size])
-                        },
+                        options = SquareFont.entries, labelFor = { it.label }, onSelected = viewModel::setSquareFont,
                     )
-                    SettingsPickerRow(
-                        label = localizedString("Font size"), value = "${state.squareTypography.size.percent}%",
+                    SettingsDropdownRow(
+                        label = "Font size", value = state.squareTypography.size,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_wrap_line,
-                        onClick = {
-                            val sizes = com.uzairansar.hermex.data.preferences.SquareFontSize.entries
-                            viewModel.setSquareFontSize(sizes[(state.squareTypography.size.ordinal + 1) % sizes.size])
-                        },
+                        options = SquareFontSize.entries, labelFor = { "${it.percent}%" }, onSelected = viewModel::setSquareFontSize,
                     )
                     SettingsDivider()
-                    SettingsPickerRow(
-                        label = localizedString("Color palette"),
-                        value = state.squarePalette.label,
+                    SettingsDropdownRow(
+                        label = "Color palette", value = state.squarePalette,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
-                        onClick = {
-                            val palettes = com.uzairansar.hermex.data.preferences.SquarePalette.entries
-                            viewModel.setSquarePalette(palettes[(state.squarePalette.ordinal + 1) % palettes.size])
-                        },
+                        options = SquarePalette.entries, labelFor = { it.label }, onSelected = viewModel::setSquarePalette,
                     )
                     SettingsDivider()
                     SettingsToggleRow(
@@ -273,28 +270,20 @@ fun SettingsRoute(
                     SettingsFootnote("Hide the Android status bar. Swipe down from the top edge to show it temporarily.")
                     SettingsDivider()
                     if (state.squarePalette.terminal) {
-                        SettingsToggleRow(
-                            label = localizedString("CRT scanlines"),
-                            iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_wrap_line,
-                            value = state.crtEffects.scanlines,
-                            onValueChange = viewModel::setCrtScanlines,
+                        SettingsLevelSlider(
+                            label = "Interlace scale", value = state.crtEffects.scanlineScale,
+                            onSelected = viewModel::setCrtScanlineScale,
                         )
-                        SettingsToggleRow(
-                            label = localizedString("Phosphor glow"),
-                            iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
-                            value = state.crtEffects.glow,
-                            onValueChange = viewModel::setCrtGlow,
+                        SettingsLevelSlider(
+                            label = "Phosphor glow", value = state.crtEffects.glowStrength,
+                            onSelected = viewModel::setCrtGlowStrength,
                         )
                         SettingsDivider()
                     }
-                    SettingsPickerRow(
-                        label = localizedString("Theme"),
-                        value = state.themeMode.label,
+                    SettingsDropdownRow(
+                        label = "Theme", value = state.themeMode,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_half_filled_theme_circle,
-                        onClick = {
-                            val nextIndex = (AppThemeMode.entries.indexOf(state.themeMode) + 1) % AppThemeMode.entries.size
-                            viewModel.setThemeMode(AppThemeMode.entries[nextIndex])
-                        },
+                        options = AppThemeMode.entries, labelFor = { it.label }, onSelected = viewModel::setThemeMode,
                     )
                     SettingsDivider()
                     AvatarAccentSettings(
@@ -372,26 +361,18 @@ fun SettingsRoute(
                     )
                     SettingsFootnote("Include the latest response text in Android status and completion notifications.")
                     SettingsDivider()
-                    SettingsPickerRow(
-                        label = localizedString("Send While Responding"),
-                        value = state.streamingSendBehavior.settingsDescription,
+                    SettingsDropdownRow(
+                        label = "Send While Responding", value = state.streamingSendBehavior,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_message_arrow,
-                        onClick = {
-                            val entries = StreamingSendBehavior.entries
-                            val nextIndex = (entries.indexOf(state.streamingSendBehavior) + 1) % entries.size
-                            viewModel.setStreamingSendBehavior(entries[nextIndex])
-                        },
+                        options = StreamingSendBehavior.entries, labelFor = { it.settingsDescription },
+                        onSelected = viewModel::setStreamingSendBehavior,
                     )
                     SettingsDivider()
-                    SettingsPickerRow(
-                        label = localizedString("Dictation Provider"),
-                        value = localizedString(state.dictationProviderPreference.settingsDescription),
+                    SettingsDropdownRow(
+                        label = "Dictation Provider", value = state.dictationProviderPreference,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_mic,
-                        onClick = {
-                            val entries = DictationProviderPreference.entries
-                            val nextIndex = (entries.indexOf(state.dictationProviderPreference) + 1) % entries.size
-                            viewModel.setDictationProviderPreference(entries[nextIndex])
-                        },
+                        options = DictationProviderPreference.entries, labelFor = { it.settingsDescription },
+                        onSelected = viewModel::setDictationProviderPreference,
                     )
                     SettingsFootnote("On-device only keeps composer dictation audio off your Hermes server.")
                 }
@@ -984,6 +965,45 @@ private fun SettingsAccessoryRow(
             contentDescription = null,
             modifier = Modifier.size(17.dp),
             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)),
+        )
+    }
+}
+
+@Composable
+private fun <T> SettingsDropdownRow(
+    label: String, value: T, iconRes: Int, options: List<T>,
+    labelFor: (T) -> String, onSelected: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        SettingsPickerRow(label, localizedString(labelFor(value)), iconRes) { expanded = true }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(localizedString(labelFor(option))) },
+                    modifier = Modifier.semantics { selected = option == value },
+                    onClick = {
+                        expanded = false
+                        onSelected(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsLevelSlider(label: String, value: Int, onSelected: (Int) -> Unit) {
+    var level by remember(value) { mutableStateOf(value.toFloat()) }
+    val title = localizedString(label)
+    Column(Modifier.padding(vertical = 4.dp)) {
+        Text("$title: ${if (level == 0f) localizedString("Off") else "${level.roundToInt()}%"}",
+            style = MaterialTheme.typography.titleMedium)
+        Slider(
+            value = level, onValueChange = { level = it },
+            onValueChangeFinished = { onSelected(level.roundToInt()) },
+            valueRange = 0f..100f, steps = 19,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
         )
     }
 }
