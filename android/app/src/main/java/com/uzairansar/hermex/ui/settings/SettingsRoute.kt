@@ -263,7 +263,7 @@ fun SettingsRoute(
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
                         options = SquarePalette.entries, labelFor = { it.label }, onSelected = viewModel::setSquarePalette,
                     )
-                    ThemeColorEditor(state.themeColors, viewModel::setThemeColors)
+                    ThemeColorEditor(state, viewModel::setThemeColors)
                     SettingsDivider()
                     SettingsToggleRow(
                         label = localizedString("Fullscreen"),
@@ -972,7 +972,8 @@ private fun SettingsAccessoryRow(
 }
 
 @Composable
-private fun ThemeColorEditor(colors: ThemeColors, onSave: (ThemeColors) -> Unit) {
+private fun ThemeColorEditor(state: SettingsUiState, onSave: (ThemeColors) -> Unit) {
+    val colors = state.themeColors
     var editing by remember { mutableStateOf(false) }
     SettingsPickerRow(
         localizedString("Custom colors"),
@@ -983,16 +984,32 @@ private fun ThemeColorEditor(colors: ThemeColors, onSave: (ThemeColors) -> Unit)
     var foreground by remember { mutableStateOf(colors.foreground.orEmpty()) }
     var background by remember { mutableStateOf(colors.background.orEmpty()) }
     var interlace by remember { mutableStateOf(colors.interlace.orEmpty()) }
+    val draft = ThemeColors(normalizeThemeHex(foreground), normalizeThemeHex(background), normalizeThemeHex(interlace))
     val valid = listOf(foreground, background, interlace).all { it.isBlank() || normalizeThemeHex(it) != null }
+    val dark = when (state.themeMode) {
+        AppThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
+        AppThemeMode.Dark -> true
+        AppThemeMode.Light -> false
+    }
+    val preview = com.uzairansar.hermex.ui.theme.squareColorScheme(state.squarePalette, dark, draft)
+    val requestedForeground = themeColorFromHex(draft.foreground)
     AlertDialog(
         onDismissRequest = { editing = false },
         title = { Text(localizedString("Custom colors")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(localizedString("Use six-digit RGB hex colors. Leave a field blank to use the palette default."))
+                Text(localizedString("Theme preview"), color = preview.onBackground,
+                    modifier = Modifier.fillMaxWidth().background(preview.background.copy(alpha = 1f)).padding(12.dp))
+                if (requestedForeground != null && requestedForeground != preview.onBackground) {
+                    Text(localizedString("This foreground is too close to the background. A readable color will be used instead."))
+                }
                 ThemeHexField("Foreground", foreground) { foreground = it }
                 ThemeHexField("Background", background) { background = it }
                 ThemeHexField("Interlace color", interlace) { interlace = it }
+                if (state.crtEffects.scanlineScale == 0) {
+                    Text(localizedString("Set Interlace scale above zero to see the interlace color."))
+                }
                 TextButton(onClick = { foreground = ""; background = ""; interlace = "" }) {
                     Text(localizedString("Reset colors"))
                 }
@@ -1000,9 +1017,9 @@ private fun ThemeColorEditor(colors: ThemeColors, onSave: (ThemeColors) -> Unit)
         },
         confirmButton = {
             TextButton(enabled = valid, onClick = {
-                onSave(ThemeColors(normalizeThemeHex(foreground), normalizeThemeHex(background), normalizeThemeHex(interlace)))
+                onSave(draft)
                 editing = false
-            }) { Text(localizedString("Save")) }
+            }) { Text(localizedString("Apply")) }
         },
         dismissButton = { TextButton(onClick = { editing = false }) { Text(localizedString("Cancel")) } },
     )
