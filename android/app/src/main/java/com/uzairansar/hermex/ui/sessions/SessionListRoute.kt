@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -314,10 +315,14 @@ fun SessionListRoute(
     } else Box(
         modifier = Modifier.fillMaxSize(),
     ) {
+        val shortViewport = LocalConfiguration.current.screenHeightDp < 480
+        val reserveActionDock = shortViewport && !searchExpanded
         PullToRefreshBox(
             isRefreshing = state.isLoading,
             onRefresh = viewModel::refreshAll,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(
+                if (reserveActionDock) Modifier.navigationBarsPadding().padding(bottom = 74.dp) else Modifier,
+            ),
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -327,8 +332,8 @@ fun SessionListRoute(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 18.dp,
-                    bottom = 108.dp,
+                    top = if (shortViewport) 4.dp else 18.dp,
+                    bottom = if (reserveActionDock) 12.dp else 108.dp,
                 ),
             ) {
                 item {
@@ -337,6 +342,7 @@ fun SessionListRoute(
                         avatarColorHex = headerLogoColorHex,
                         query = state.searchQuery,
                         searchExpanded = searchExpanded,
+                        compact = shortViewport,
                         onSearchExpandedChange = { searchExpanded = it },
                         onQueryChange = viewModel::updateSearchQuery,
                         onSearch = viewModel::searchNow,
@@ -782,6 +788,7 @@ private fun SessionsHeader(
     avatarColorHex: String,
     query: String,
     searchExpanded: Boolean,
+    compact: Boolean,
     onSearchExpandedChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
@@ -791,7 +798,7 @@ private fun SessionsHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 18.dp),
+            .padding(start = 8.dp, end = 8.dp, top = if (compact) 4.dp else 10.dp, bottom = if (compact) 4.dp else 18.dp),
         horizontalArrangement = Arrangement.spacedBy(if (searchExpanded) 0.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
