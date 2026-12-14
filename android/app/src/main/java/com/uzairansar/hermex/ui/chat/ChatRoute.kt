@@ -897,16 +897,18 @@ fun ChatRoute(
             } else if (state.messages.isEmpty() && state.compressionReferenceCard == null && state.pendingClarification == null && state.error == null) {
                 ChatTranscriptEmptyState()
             } else {
+                // Deferred list keys and rows must use the same positional metadata snapshot.
+                val transcript = state
                 val renderedMessages = remember(
-                    state.messages,
-                    state.completedToolCallGroups,
-                    state.compressionReferenceCard,
+                    transcript.messages,
+                    transcript.completedToolCallGroups,
+                    transcript.compressionReferenceCard,
                     chatDisplaySettings.showThinkingAndToolCards,
                 ) {
-                    state.messages.mapIndexedNotNull { index, message ->
+                    transcript.messages.mapIndexedNotNull { index, message ->
                         val hasCompletedToolGroup = chatDisplaySettings.showThinkingAndToolCards &&
-                            state.completedToolCallGroups.any { it.afterMessageIndex == index }
-                        val hasCompressionReference = state.compressionReferenceCard?.afterMessageIndex == index
+                            transcript.completedToolCallGroups.any { it.afterMessageIndex == index }
+                        val hasCompressionReference = transcript.compressionReferenceCard?.afterMessageIndex == index
                         val shouldRender = message.shouldRenderTranscriptItem(chatDisplaySettings.showThinkingAndToolCards) ||
                             hasCompletedToolGroup ||
                             hasCompressionReference
@@ -955,7 +957,7 @@ fun ChatRoute(
                             )
                         }
                     }
-                    state.compressionReferenceCard
+                    transcript.compressionReferenceCard
                         ?.takeIf { it.afterMessageIndex == null }
                         ?.let { card ->
                             item("compression-reference-top") {
@@ -966,17 +968,17 @@ fun ChatRoute(
                         renderedMessages,
                         key = { item ->
                             val message = item.value
-                            "message-${state.messagesOffset + item.index}-${message.messageId ?: message.id ?: message.role.orEmpty()}"
+                            "message-${transcript.messagesOffset + item.index}-${message.messageId ?: message.id ?: message.role.orEmpty()}"
                         },
                     ) { item ->
                         val index = item.index
                         val message = item.value
                         val visibleText = message.visibleDisplayText(chatDisplaySettings.hidesAttachmentPaths)
-                        val completedToolGroups = state.completedToolCallGroups.filter { it.afterMessageIndex == index }
+                        val completedToolGroups = transcript.completedToolCallGroups.filter { it.afterMessageIndex == index }
                         val actionContext = MessageActionContextResolver.contextFor(
                             message = message,
                             visibleIndex = index,
-                            messagesOffset = state.messagesOffset,
+                            messagesOffset = transcript.messagesOffset,
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (chatDisplaySettings.showThinkingAndToolCards) {
@@ -1028,7 +1030,7 @@ fun ChatRoute(
                                     onFork = viewModel::forkFromMessage,
                                 )
                             }
-                            state.compressionReferenceCard
+                            transcript.compressionReferenceCard
                                 ?.takeIf { it.afterMessageIndex == index }
                                 ?.let { card ->
                                     CompressionReferenceMarkerCard(card)
