@@ -269,8 +269,8 @@ private fun MarkdownAndroidView(
     val colorScheme = MaterialTheme.colorScheme
     val textColor = colorScheme.onSurface.toArgb()
     val glow = com.uzairansar.hermex.ui.theme.LocalPhosphorGlow.current
-    val glowRadius = with(LocalDensity.current) { 1.5.dp.toPx() }
-    val glowColor = colorScheme.onSurface.copy(alpha = 0.38f).toArgb()
+    val glowRadius = with(LocalDensity.current) { 2.dp.toPx() }
+    val glowColor = colorScheme.onSurface.copy(alpha = 0.65f).toArgb()
     val linkColor = colorScheme.primary.toArgb()
     val codeBackground = colorScheme.surfaceVariant.toArgb()
     val dividerColor = colorScheme.outlineVariant.toArgb()

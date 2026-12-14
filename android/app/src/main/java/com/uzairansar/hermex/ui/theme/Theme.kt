@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +46,7 @@ internal val LocalTerminalPalette = staticCompositionLocalOf { false }
 private fun Modifier.crtScanlines(tint: Color): Modifier = drawWithCache {
     val step = 3.dp.toPx().coerceAtLeast(3f)
     val thickness = (step / 3f).coerceAtLeast(1f)
-    val stripe = lerp(Color.Black, tint, 0.42f).copy(alpha = 0.13f)
+    val stripe = lerp(Color.Black, tint, 0.5f).copy(alpha = 0.26f)
     onDrawWithContent {
         drawContent()
         var y = 0f
@@ -95,7 +96,7 @@ internal fun squareColorScheme(palette: SquarePalette, dark: Boolean): androidx.
         SquarePalette.EMBER -> if (dark) Color(0xFFFFAF91) else Color(0xFF8F381C)
         SquarePalette.GLACIER -> if (dark) Color(0xFF8DDAEE) else Color(0xFF005667)
         SquarePalette.CLASSIC -> return base
-        SquarePalette.TERMINAL -> Color(0xFF83F291)
+        SquarePalette.TERMINAL -> Color(0xFF00FF00)
         SquarePalette.TERMINAL_AMBER -> Color(0xFFFFC266)
         SquarePalette.TERMINAL_WHITE -> Color(0xFFF1F5FA)
     }
@@ -249,14 +250,15 @@ fun HermexTheme(
     val glow = palette.terminal && crtEffects.glow
     val font = fontSettings.font.resolve(palette.terminal)
     val scale = fontSettings.size.factor
-    val typography = remember(font, scale, glow, scheme.onSurface) {
+    val glowRadius = with(LocalDensity.current) { 2.dp.toPx() }
+    val typography = remember(font, scale, glow, scheme.onSurface, glowRadius) {
         val family = font.composeFamily()
-        val shadow = if (glow) Shadow(scheme.onSurface.copy(alpha = 0.38f), blurRadius = 3f) else null
-        fun TextStyle.adapt(body: Boolean = false) = copy(
+        val shadow = if (glow) Shadow(scheme.onSurface.copy(alpha = 0.65f), blurRadius = glowRadius) else null
+        fun TextStyle.adapt() = copy(
             fontFamily = family,
             fontSize = if (fontSize.isSp) (fontSize.value * scale).sp else fontSize,
             lineHeight = if (lineHeight.isSp) (lineHeight.value * scale).sp else lineHeight,
-            shadow = if (body) shadow else null,
+            shadow = shadow,
         )
         HermexTypography.copy(
             displayLarge = HermexTypography.displayLarge.adapt(), displayMedium = HermexTypography.displayMedium.adapt(),
@@ -265,8 +267,8 @@ fun HermexTheme(
             titleLarge = HermexTypography.titleLarge.adapt(), titleMedium = HermexTypography.titleMedium.adapt(),
             titleSmall = HermexTypography.titleSmall.adapt(), labelLarge = HermexTypography.labelLarge.adapt(),
             labelMedium = HermexTypography.labelMedium.adapt(), labelSmall = HermexTypography.labelSmall.adapt(),
-            bodyLarge = HermexTypography.bodyLarge.adapt(true), bodyMedium = HermexTypography.bodyMedium.adapt(true),
-            bodySmall = HermexTypography.bodySmall.adapt(true),
+            bodyLarge = HermexTypography.bodyLarge.adapt(), bodyMedium = HermexTypography.bodyMedium.adapt(),
+            bodySmall = HermexTypography.bodySmall.adapt(),
         )
     }
     MaterialTheme(

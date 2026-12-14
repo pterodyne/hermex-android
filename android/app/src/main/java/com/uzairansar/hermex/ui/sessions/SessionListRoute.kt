@@ -480,13 +480,12 @@ fun SessionListRoute(
         }
 
         if (!searchExpanded) {
-            Row(
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
-                    .padding(end = 24.dp, bottom = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Box(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, bottom = 22.dp),
             ) {
                 if (!state.showArchived && state.mainPageDisplaySettings.showActiveProfile && !state.isSingleProfileMode) {
-                    Box {
+                    Box(Modifier.align(Alignment.CenterStart)) {
                         TextButton(
                             onClick = { profilesExpanded = true },
                             modifier = Modifier.size(48.dp).clip(CircleShape)
@@ -503,7 +502,7 @@ fun SessionListRoute(
                         DropdownMenu(
                             expanded = profilesExpanded,
                             onDismissRequest = { profilesExpanded = false },
-                            modifier = Modifier.width(192.dp).heightIn(max = 208.dp),
+                            modifier = Modifier.width(192.dp),
                             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                         ) {
                             ActiveProfileSection(state, expanded = true, onToggleExpanded = { profilesExpanded = false }) {
@@ -513,12 +512,14 @@ fun SessionListRoute(
                         }
                     }
                 }
-                NewChatFloatingButton(
-                    onClick = { viewModel.createSession() },
-                    enabled = !state.isMutating,
-                    tintColor = primaryActionTintColor,
-                    compact = true,
-                )
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    NewChatFloatingButton(
+                        onClick = { viewModel.createSession() },
+                        enabled = !state.isMutating,
+                        tintColor = primaryActionTintColor,
+                        compact = true,
+                    )
+                }
             }
         }
     }
