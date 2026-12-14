@@ -22,3 +22,20 @@ Build a disposable upgrade candidate with `bash ./gradlew -PhermexSquareUpgradeT
 On the near-square emulator, the exact published `v1.0.0-square-preview.3` APK passed its published checksum and matched the upgrade candidate's signing certificate. After installing Preview 3 and seeding fictional appearance settings in its old DataStore, `adb install -r` accepted the candidate, retained the Android UID, and cold-launched. The new store contained the imported palette, font, size and CRT setting. No production account data was used; server configuration, credentials, cached chats, and live WebUI flows were not exercised by this check.
 
 The legacy server handoff was checked separately with a loopback fixture and no credentials. The Connect page opened with the saved legacy address, Test detected that authentication was disabled, and explicit Connect opened Sessions. After a force-stop and cold launch, the app reopened the fixture's session list without onboarding. Existing cookies and headers are not transferred; this test does not verify an authenticated WebUI or stream reconnection.
+
+## Fork change disposition
+
+Compared old fork `60b056f..1ffb942` to the port based on `984fdbdd`. This is a behavioral port, not a cherry-pick of the legacy Android architecture.
+
+| Old fork change | Disposition on the migration branch |
+| --- | --- |
+| Bottom toolbar experiment (`24fe812`) | Superseded by the compact menu and floating controls from `4a7be5e`; do not restore both navigation systems. |
+| Compact menu, profile picker, New Chat (`4a7be5e`, `d2c68bb`) | Port in `f9263d7`, `b19df55`, `2dab358`. Profile switching uses the upstream handler and refreshed the fixture session list on the emulator. |
+| Scroll-driven reading mode (`4a7be5e` through Preview 1) | Port in `2b82ced`. One instrumented drag/fling verified hide and automatic return; early tap and draft retention across an observed hide still need a combined test. |
+| Palettes, CRT, type, fullscreen (`01d869b`, `518ded5`, `3f76411`) | Port in `d4857d7`, `0b15c2e`, `ef7276e`, `3b2232b`, `f98bebd`. Terminal Amber sessions controls and scanlines were checked on a near-square emulator, not all variants or chat surfaces. |
+| Launcher portrait and removed in-app logo tint (`d2c68bb`) | Default launcher port in `64af806`; removed remaining logo tint preview in `f98bebd`. Upstream alternate icons and independent avatar accent remain. |
+| Transcript snapshot fix (`d2c68bb`) | Port in `c5a35c0`, retaining upstream row rendering and keys. No claim that the old device crash was reproduced. |
+| Legacy Steer (`1ffb942`) | Not transplanted. Upstream Steer, approval delivery and replay remain in place until a separately scoped steering implementation replaces them. |
+| Preview release documentation and screenshots (`9e4c3f5`, `41177db`) | Keep the public history intact. Old screenshots are evidence of the old build, not this branch. Update release-facing materials only for a verified replacement. |
+
+Release gate: verify an authenticated connection and explicit approval/reconnect behavior against a disposable WebUI session. The upgrade helper carries appearance and suggests one server address; it does not promise cookie, custom-header, secondary-server, or offline-cache transfer. Treat these as documented limitations, not completed migrations.
