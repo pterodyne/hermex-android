@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.content.res.Configuration
+
 import android.graphics.Color as AndroidColor
 import androidx.annotation.DrawableRes
 import androidx.activity.compose.BackHandler
@@ -45,6 +45,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,7 +74,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -194,9 +195,7 @@ fun SessionListRoute(
     val latestOnOpenVoiceChat by rememberUpdatedState(onOpenVoiceChat)
     val latestOnOpenSharedDraft by rememberUpdatedState(onOpenSharedDraft)
     val profileShortcutPublisher = remember(context) { ProfileShortcutPublisher(context) }
-    val configuration = LocalConfiguration.current
-    val usesCompactFloatingAction = configuration.fontScale >= 1.3f ||
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var utilitiesExpanded by remember { mutableStateOf(false) }
     val primaryActionTintColor = remember(state.tintPrimaryActionsWithThemeColor, headerLogoColorHex, state.isMutating) {
         if (primaryActionTintApplies(state.tintPrimaryActionsWithThemeColor, !state.isMutating)) {
             hermexColorFromHex(headerLogoColorHex)
@@ -355,20 +354,25 @@ fun SessionListRoute(
                 } else {
                     if (!searchExpanded) {
                         item {
-                            UtilityRows(
-                                settings = state.mainPageDisplaySettings,
-                                onOpenPanel = onOpenPanel,
-                                onOpenKanban = onOpenKanban,
-                            )
-                        }
-                        if (state.mainPageDisplaySettings.showActiveProfile && !state.isSingleProfileMode) {
-                            item {
-                                ActiveProfileSection(
-                                    state = state,
-                                    expanded = profilesExpanded,
-                                    onToggleExpanded = { profilesExpanded = !profilesExpanded },
-                                    onSelectProfile = viewModel::switchProfile,
-                                )
+                            Box {
+                                TextButton(onClick = { utilitiesExpanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text(localizedString("Menu"))
+                                }
+                                DropdownMenu(
+                                    expanded = utilitiesExpanded,
+                                    onDismissRequest = { utilitiesExpanded = false },
+                                    modifier = Modifier.width(232.dp).heightIn(max = 300.dp),
+                                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                                ) {
+                                    UtilityRows(
+                                        settings = state.mainPageDisplaySettings,
+                                        onOpenPanel = { utilitiesExpanded = false; onOpenPanel(it) },
+                                        onOpenKanban = { utilitiesExpanded = false; onOpenKanban() },
+                                    )
+                                    TextButton(onClick = { utilitiesExpanded = false; onOpenSettings() }) {
+                                        Text(localizedString("Settings"))
+                                    }
+                                }
                             }
                         }
                         if (state.mainPageDisplaySettings.showProjects) {
@@ -469,16 +473,46 @@ fun SessionListRoute(
         }
 
         if (!searchExpanded) {
-            NewChatFloatingButton(
-                onClick = { viewModel.createSession() },
-                enabled = !state.isMutating,
-                tintColor = primaryActionTintColor,
-                compact = usesCompactFloatingAction,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
+            Row(
+                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
                     .padding(end = 24.dp, bottom = 22.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (!state.showArchived && state.mainPageDisplaySettings.showActiveProfile && !state.isSingleProfileMode) {
+                    Box {
+                        TextButton(
+                            onClick = { profilesExpanded = true },
+                            modifier = Modifier.size(48.dp).clip(CircleShape)
+                                .background(hermexPrimaryActionContainerColor(true, primaryActionTintColor)),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        ) {
+                            Image(
+                                painterResource(R.drawable.ic_lucide_user_round_cog),
+                                contentDescription = stringResource(R.string.nav_active_profile),
+                                modifier = Modifier.size(22.dp),
+                                colorFilter = ColorFilter.tint(hermexPrimaryActionContentColor(true, primaryActionTintColor)),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = profilesExpanded,
+                            onDismissRequest = { profilesExpanded = false },
+                            modifier = Modifier.width(264.dp).heightIn(max = 300.dp),
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                        ) {
+                            ActiveProfileSection(state, expanded = true, onToggleExpanded = { profilesExpanded = false }) {
+                                profilesExpanded = false
+                                viewModel.switchProfile(it)
+                            }
+                        }
+                    }
+                }
+                NewChatFloatingButton(
+                    onClick = { viewModel.createSession() },
+                    enabled = !state.isMutating,
+                    tintColor = primaryActionTintColor,
+                    compact = true,
+                )
+            }
         }
     }
 
@@ -885,8 +919,8 @@ private fun NewChatFloatingButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
-            .height(58.dp)
-            .then(if (compact) Modifier.width(58.dp) else Modifier)
+            .height(48.dp)
+            .then(if (compact) Modifier.width(48.dp) else Modifier)
             .clip(CircleShape)
             .background(hermexPrimaryActionContainerColor(enabled, tintColor)),
         shape = CircleShape,
@@ -919,7 +953,6 @@ private fun UtilityRows(
     onOpenPanel: (String) -> Unit,
     onOpenKanban: () -> Unit,
 ) {
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -933,19 +966,8 @@ private fun UtilityRows(
             if (settings.showMemory) add(UtilityDestination(R.string.nav_memory, R.drawable.ic_lucide_brain) { onOpenPanel("memory") })
             if (settings.showInsights) add(UtilityDestination(R.string.nav_insights, R.drawable.ic_lucide_chart_column_increasing) { onOpenPanel("insights") })
         }
-        if (isLandscape) {
-            rows.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth()) {
-                    pair.forEach { destination ->
-                        UtilityRow(stringResource(destination.label), destination.icon, destination.onOpen, Modifier.weight(1f))
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        } else {
-            rows.forEach { destination ->
-                UtilityRow(stringResource(destination.label), destination.icon, destination.onOpen)
-            }
+        rows.forEach { destination ->
+            UtilityRow(stringResource(destination.label), destination.icon, destination.onOpen)
         }
     }
 }
