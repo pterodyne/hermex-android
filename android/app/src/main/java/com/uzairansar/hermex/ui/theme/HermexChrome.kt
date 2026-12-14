@@ -265,6 +265,10 @@ fun hermexPrimaryActionContainerColor(
     enabled: Boolean = true,
     tintColor: Color? = null,
 ): Color {
+    if (LocalTerminalPalette.current) {
+        val phosphor = MaterialTheme.colorScheme.primary
+        return if (enabled) phosphor else phosphor.copy(alpha = 0.14f)
+    }
     if (enabled && tintColor != null) return tintColor
     val dark = isSystemInDarkTheme()
     val base = if (dark) Color.White else Color.Black
@@ -276,6 +280,10 @@ fun hermexPrimaryActionContentColor(
     enabled: Boolean = true,
     tintColor: Color? = null,
 ): Color {
+    if (LocalTerminalPalette.current) {
+        val colors = MaterialTheme.colorScheme
+        return if (enabled) colors.onPrimary else colors.onSurfaceVariant
+    }
     if (enabled && tintColor != null) return primaryActionContentColorFor(tintColor)
     val dark = isSystemInDarkTheme()
     return if (enabled) {

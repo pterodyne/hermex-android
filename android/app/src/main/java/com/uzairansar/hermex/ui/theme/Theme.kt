@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.lerp
 
 private const val HermexRootBackdropKey = "hermex-root-backdrop"
 internal val LocalPhosphorGlow = staticCompositionLocalOf { false }
+internal val LocalTerminalPalette = staticCompositionLocalOf { false }
 
 private fun Modifier.crtScanlines(tint: Color): Modifier = drawWithCache {
     val step = 3.dp.toPx().coerceAtLeast(3f)
@@ -277,6 +278,7 @@ fun HermexTheme(
             LocalHermexHazeState provides hazeState,
             LocalHermexSurfaceTokens provides surfaceTokens,
             LocalPhosphorGlow provides glow,
+            LocalTerminalPalette provides palette.terminal,
             LocalSquareFont provides font,
             LocalSquareFontScale provides scale,
         ) {

@@ -105,7 +105,7 @@ import com.uzairansar.hermex.ui.theme.HermexGlassShape
 import com.uzairansar.hermex.ui.theme.HermexIconButton
 import com.uzairansar.hermex.ui.theme.HermexPillButton
 import com.uzairansar.hermex.ui.theme.HermexSurfaceLevel
-import com.uzairansar.hermex.ui.theme.HermesHeaderLogo
+
 import com.uzairansar.hermex.ui.theme.hermexColorFromHex
 import com.uzairansar.hermex.ui.theme.hermexGlass
 import com.uzairansar.hermex.ui.notifications.AndroidNotificationPermissionPolicy
@@ -297,19 +297,21 @@ fun SettingsRoute(
                         },
                     )
                     SettingsDivider()
-                    HeaderLogoColorSettings(
+                    AvatarAccentSettings(
                         selectedHex = state.headerLogoColorHex,
                         onSelected = viewModel::setHeaderLogoColorHex,
                     )
                     SettingsDivider()
-                    SettingsToggleRow(
-                        label = localizedString("Tint New Chat & Send"),
-                        iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
-                        value = state.tintPrimaryActionsWithThemeColor,
-                        onValueChange = viewModel::setTintPrimaryActionsWithThemeColor,
-                    )
-                    SettingsFootnote("Apply your header color to these primary buttons.")
-                    SettingsDivider()
+                    if (!state.squarePalette.terminal) {
+                        SettingsToggleRow(
+                            label = localizedString("Tint New Chat & Send"),
+                            iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
+                            value = state.tintPrimaryActionsWithThemeColor,
+                            onValueChange = viewModel::setTintPrimaryActionsWithThemeColor,
+                        )
+                        SettingsFootnote("Apply your avatar accent to these primary buttons.")
+                        SettingsDivider()
+                    }
                     AppIconSettingsPicker(
                         selected = selectedAppIcon,
                         isExpanded = isAppIconPickerExpanded,
@@ -1035,35 +1037,23 @@ private val HeaderLogoColorPresets = listOf(
 )
 
 @Composable
-private fun HeaderLogoColorSettings(
+private fun AvatarAccentSettings(
     selectedHex: String,
     onSelected: (String) -> Unit,
 ) {
     var customDialogVisible by rememberSaveable { mutableStateOf(false) }
     var customHexDraft by rememberSaveable(selectedHex) { mutableStateOf(selectedHex) }
     val selectedName = HeaderLogoColorPresets.firstOrNull { it.second.equals(selectedHex, ignoreCase = true) }?.first ?: "Custom"
-    val customHeaderLogoColorDescription = localizedString("Header Logo Color")
+    val customHeaderLogoColorDescription = localizedString("Avatar accent color")
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(localizedString("Header Logo Color"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(customHeaderLogoColorDescription, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(localizedString(selectedName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
     }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(78.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF0B0B0C)),
-        contentAlignment = Alignment.Center,
-    ) {
-        HermesHeaderLogo(
-            modifier = Modifier.widthIn(max = 250.dp).fillMaxWidth(0.72f),
-            tint = hermexColorFromHex(selectedHex) ?: Color(0xFFFFD700),
-        )
-    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1074,7 +1064,7 @@ private fun HeaderLogoColorSettings(
         HeaderLogoColorPresets.forEach { (name, hex) ->
             val isSelected = hex.equals(selectedHex, ignoreCase = true)
             val color = hermexColorFromHex(hex) ?: Color.White
-            val colorDescription = localizedStringFormat("%@ header logo color", localizedString(name))
+            val colorDescription = localizedStringFormat("%@ avatar accent color", localizedString(name))
             Box(
                 modifier = Modifier
                     .size(48.dp)
