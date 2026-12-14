@@ -33,6 +33,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -546,9 +550,29 @@ fun ChatRoute(
     val statusStackHeight = with(density) { statusStackHeightPx.toDp() }
     val transcriptTopPadding =
         (topBarHeight - statusBarHeight).coerceAtLeast(0.dp) + statusStackHeight + 8.dp
-    val composerHeight = with(density) { composerHeightPx.toDp() }.takeIf { it > 0.dp } ?: 160.dp
     val transcriptListState = rememberLazyListState()
     val isTranscriptDragged by transcriptListState.interactionSource.collectIsDraggedAsState()
+    var readingGestureActive by remember(sessionId) { mutableStateOf(false) }
+    val canHideComposer = WindowInsets.ime.getBottom(density) == 0 && !state.isRecordingVoiceNote &&
+        !state.isTranscribingVoiceNote && !isVoiceDictating && !isVoiceDictationTranscribing &&
+        !listenPlaybackState.showsPlaybackBar
+    val showComposer = !readingGestureActive || !canHideComposer
+    val composerHeight = if (showComposer) {
+        with(density) { composerHeightPx.toDp() }.takeIf { it > 0.dp } ?: 160.dp
+    } else {
+        0.dp
+    }
+    val transcriptScrolling = transcriptListState.isScrollInProgress
+    LaunchedEffect(sessionId, canHideComposer, isTranscriptDragged, transcriptScrolling) {
+        when {
+            !canHideComposer -> readingGestureActive = false
+            isTranscriptDragged -> readingGestureActive = true
+            !transcriptScrolling && readingGestureActive -> {
+                delay(120)
+                readingGestureActive = false
+            }
+        }
+    }
     var followsTranscriptBottom by remember(sessionId) { mutableStateOf(true) }
     var transcriptScrollCooldownActive by remember(sessionId) { mutableStateOf(false) }
     var isReadingOlderTranscript by remember(sessionId) { mutableStateOf(false) }
@@ -894,6 +918,25 @@ fun ChatRoute(
                         .fillMaxSize()
                         .padding(top = statusBarHeight)
                         .testTag("chat_transcript")
+                        .pointerInput(sessionId) {
+                            // Observe the tap without consuming links, selection, or scrolling.
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val change = event.changes.singleOrNull() ?: break
+                                    if (change.id != down.id ||
+                                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                                    ) break
+                                    if (!change.pressed) {
+                                        if (change.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
+                                            readingGestureActive = false
+                                        }
+                                        break
+                                    }
+                                }
+                            }
+                        }
                         .hermexHazeSource(key = "chat-transcript"),
                     state = transcriptListState,
                     contentPadding = PaddingValues(
@@ -1064,7 +1107,7 @@ fun ChatRoute(
                     )
                 }
             }
-            Box(
+            if (showComposer) Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -1077,7 +1120,7 @@ fun ChatRoute(
                         ),
                     ),
             )
-            Box(
+            if (showComposer) Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
