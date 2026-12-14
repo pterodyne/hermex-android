@@ -78,6 +78,9 @@ fun HermexApp(
         com.uzairansar.hermex.data.preferences.SquarePalette.AURORA,
     )
     val rootView = androidx.compose.ui.platform.LocalView.current
+    val squareTypography by container.localSettingsRepository.squareTypography.collectAsStateWithLifecycle(
+        com.uzairansar.hermex.data.preferences.SquareTypography(),
+    )
     val crtEffects by container.localSettingsRepository.crtEffects.collectAsStateWithLifecycle(
         com.uzairansar.hermex.data.preferences.CrtEffects(),
     )
@@ -118,7 +121,7 @@ fun HermexApp(
     val profileShortcutPublisher = remember(context) { ProfileShortcutPublisher(context) }
 
     container.secureStorageFailure?.let {
-        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects) {
+        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography) {
             SecureStorageRecoveryScreen(onResetSecureStorage)
         }
         return
@@ -148,7 +151,7 @@ fun HermexApp(
     }
 
     if (!restoredSessionValidationComplete) {
-        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects) {
+        HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(strokeWidth = 2.dp)
             }
@@ -238,7 +241,7 @@ fun HermexApp(
         }
     }
 
-    HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects) {
+    HermexTheme(themeMode = themeMode, palette = squarePalette, crtEffects = crtEffects, fontSettings = squareTypography) {
         CompositionLocalProvider(LocalHermexHapticsEnabled provides hapticsEnabled) {
             NavHost(
                 navController = navController,

@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.uzairansar.hermex.ui.theme.LocalSquareFont
+import com.uzairansar.hermex.ui.theme.LocalSquareFontScale
+import com.uzairansar.hermex.ui.theme.androidTypeface
 import com.uzairansar.hermex.ui.localization.localizedString
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.LinkResolver
@@ -272,7 +275,10 @@ private fun MarkdownAndroidView(
     val codeBackground = colorScheme.surfaceVariant.toArgb()
     val dividerColor = colorScheme.outlineVariant.toArgb()
     val isDarkTheme = colorScheme.background.luminance() < 0.5f
-    val latexTextSizePx = with(LocalDensity.current) { 15.sp.toPx() }
+    val font = LocalSquareFont.current
+    val proseTypeface = remember(context, font) { font.androidTypeface(context) }
+    val proseSize = 15f * LocalSquareFontScale.current
+    val latexTextSizePx = with(LocalDensity.current) { proseSize.sp.toPx() }
     val markwon = remember(context, textColor, linkColor, codeBackground, dividerColor, isDarkTheme, latexTextSizePx) {
         try {
             MarkdownRendererCache.get(
@@ -320,7 +326,7 @@ private fun MarkdownAndroidView(
         },
         factory = {
             TextView(it).apply {
-                textSize = 15f
+
                 setTextColor(textColor)
                 setLinkTextColor(linkColor)
                 setTextIsSelectable(true)
@@ -329,6 +335,8 @@ private fun MarkdownAndroidView(
             }
         },
         update = { textView ->
+            textView.typeface = proseTypeface
+            textView.textSize = proseSize
             textView.setTextColor(textColor)
             textView.setShadowLayer(if (glow) glowRadius else 0f, 0f, 0f, glowColor)
             textView.setLinkTextColor(linkColor)

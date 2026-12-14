@@ -29,6 +29,8 @@ import dev.chrisbanes.haze.rememberHazeState
 import androidx.core.view.WindowCompat
 import com.uzairansar.hermex.data.preferences.SquarePalette
 import com.uzairansar.hermex.data.preferences.CrtEffects
+import com.uzairansar.hermex.data.preferences.SquareTypography
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -214,6 +216,7 @@ fun HermexTheme(
     themeMode: AppThemeMode = AppThemeMode.System,
     palette: SquarePalette = SquarePalette.AURORA,
     crtEffects: CrtEffects = CrtEffects(),
+    fontSettings: SquareTypography = SquareTypography(),
     content: @Composable () -> Unit,
 ) {
     val darkTheme = palette.terminal || when (themeMode) {
@@ -243,14 +246,28 @@ fun HermexTheme(
 
     val scheme = squareColorScheme(palette, darkTheme)
     val glow = palette.terminal && crtEffects.glow
-    val typography = if (glow) {
-        val shadow = Shadow(scheme.onSurface.copy(alpha = 0.38f), blurRadius = 3f)
-        HermexTypography.copy(
-            bodyLarge = HermexTypography.bodyLarge.copy(shadow = shadow),
-            bodyMedium = HermexTypography.bodyMedium.copy(shadow = shadow),
-            bodySmall = HermexTypography.bodySmall.copy(shadow = shadow),
+    val font = fontSettings.font.resolve(palette.terminal)
+    val scale = fontSettings.size.factor
+    val typography = remember(font, scale, glow, scheme.onSurface) {
+        val family = font.composeFamily()
+        val shadow = if (glow) Shadow(scheme.onSurface.copy(alpha = 0.38f), blurRadius = 3f) else null
+        fun TextStyle.adapt(body: Boolean = false) = copy(
+            fontFamily = family,
+            fontSize = if (fontSize.isSp) (fontSize.value * scale).sp else fontSize,
+            lineHeight = if (lineHeight.isSp) (lineHeight.value * scale).sp else lineHeight,
+            shadow = if (body) shadow else null,
         )
-    } else HermexTypography
+        HermexTypography.copy(
+            displayLarge = HermexTypography.displayLarge.adapt(), displayMedium = HermexTypography.displayMedium.adapt(),
+            displaySmall = HermexTypography.displaySmall.adapt(), headlineLarge = HermexTypography.headlineLarge.adapt(),
+            headlineMedium = HermexTypography.headlineMedium.adapt(), headlineSmall = HermexTypography.headlineSmall.adapt(),
+            titleLarge = HermexTypography.titleLarge.adapt(), titleMedium = HermexTypography.titleMedium.adapt(),
+            titleSmall = HermexTypography.titleSmall.adapt(), labelLarge = HermexTypography.labelLarge.adapt(),
+            labelMedium = HermexTypography.labelMedium.adapt(), labelSmall = HermexTypography.labelSmall.adapt(),
+            bodyLarge = HermexTypography.bodyLarge.adapt(true), bodyMedium = HermexTypography.bodyMedium.adapt(true),
+            bodySmall = HermexTypography.bodySmall.adapt(true),
+        )
+    }
     MaterialTheme(
         colorScheme = scheme,
         typography = typography,
@@ -260,6 +277,8 @@ fun HermexTheme(
             LocalHermexHazeState provides hazeState,
             LocalHermexSurfaceTokens provides surfaceTokens,
             LocalPhosphorGlow provides glow,
+            LocalSquareFont provides font,
+            LocalSquareFontScale provides scale,
         ) {
             Box(modifier = Modifier.fillMaxSize().then(
                 if (palette.terminal && crtEffects.scanlines) Modifier.crtScanlines(scheme.onSurface) else Modifier,

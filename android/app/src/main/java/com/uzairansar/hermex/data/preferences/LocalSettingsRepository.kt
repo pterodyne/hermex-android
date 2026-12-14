@@ -78,6 +78,15 @@ class LocalSettingsRepository(context: Context) {
 
     val hideStatusBar: Flow<Boolean> = dataStore.data.map { it[HIDE_STATUS_BAR] ?: false }
     val squarePalette: Flow<SquarePalette> = dataStore.data.map { SquarePalette.fromStorage(it[SQUARE_PALETTE]) }
+    val squareTypography: Flow<SquareTypography> = dataStore.data.map { prefs ->
+        SquareTypography(
+            SquareFont.entries.firstOrNull { it.name == prefs[SQUARE_FONT] } ?: SquareFont.THEME,
+            SquareFontSize.entries.firstOrNull { it.name == prefs[SQUARE_FONT_SIZE] } ?: SquareFontSize.STANDARD,
+        )
+    }
+
+    suspend fun setSquareFont(font: SquareFont) { dataStore.edit { it[SQUARE_FONT] = font.name } }
+    suspend fun setSquareFontSize(size: SquareFontSize) { dataStore.edit { it[SQUARE_FONT_SIZE] = size.name } }
     val crtEffects: Flow<CrtEffects> = dataStore.data.map {
         CrtEffects(scanlines = it[CRT_SCANLINES] ?: false, glow = it[CRT_GLOW] ?: false)
     }
@@ -450,6 +459,8 @@ class LocalSettingsRepository(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val HIDE_STATUS_BAR = booleanPreferencesKey("appearance.hideStatusBar")
         val SQUARE_PALETTE = stringPreferencesKey("appearance.squarePalette")
+        val SQUARE_FONT = stringPreferencesKey("appearance.squareFont")
+        val SQUARE_FONT_SIZE = stringPreferencesKey("appearance.squareFontSize")
         val CRT_SCANLINES = booleanPreferencesKey("appearance.crtScanlines")
         val CRT_GLOW = booleanPreferencesKey("appearance.crtGlow")
         val STREAMING_SEND_BEHAVIOR = stringPreferencesKey("streamingSendBehavior")

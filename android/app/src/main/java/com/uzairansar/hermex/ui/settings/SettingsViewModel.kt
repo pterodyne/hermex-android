@@ -32,6 +32,9 @@ import com.uzairansar.hermex.data.preferences.DictationProviderPreference
 import com.uzairansar.hermex.data.preferences.LocalSettingsRepository
 import com.uzairansar.hermex.data.preferences.SquarePalette
 import com.uzairansar.hermex.data.preferences.CrtEffects
+import com.uzairansar.hermex.data.preferences.SquareFont
+import com.uzairansar.hermex.data.preferences.SquareFontSize
+import com.uzairansar.hermex.data.preferences.SquareTypography
 import com.uzairansar.hermex.data.preferences.MainPageDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionRowDisplaySettings
 import com.uzairansar.hermex.data.preferences.SessionIdentitySettings
@@ -72,6 +75,7 @@ data class SettingsUiState(
     val hideStatusBar: Boolean = false,
     val squarePalette: SquarePalette = SquarePalette.AURORA,
     val crtEffects: CrtEffects = CrtEffects(),
+    val squareTypography: SquareTypography = SquareTypography(),
     val tintPrimaryActionsWithThemeColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val sessionIdentitySettings: SessionIdentitySettings = SessionIdentitySettings(),
@@ -277,6 +281,11 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
+            localSettingsRepository.squareTypography.collectLatest { typography ->
+                _state.update { it.copy(squareTypography = typography) }
+            }
+        }
+        viewModelScope.launch {
             localSettingsRepository.streamingSendBehavior.collectLatest { behavior ->
                 _state.update { it.copy(streamingSendBehavior = behavior) }
             }
@@ -352,14 +361,18 @@ class SettingsViewModel(
     private val activeServerId: String?
         get() = _state.value.serverSnapshot.activeServerId
 
-    fun setCrtScanlines(enabled: Boolean) = updateCrtEffects { localSettingsRepository.setCrtScanlines(enabled) }
+    fun setSquareFont(font: SquareFont) = updateAppearance { localSettingsRepository.setSquareFont(font) }
 
-    fun setCrtGlow(enabled: Boolean) = updateCrtEffects { localSettingsRepository.setCrtGlow(enabled) }
+    fun setSquareFontSize(size: SquareFontSize) = updateAppearance { localSettingsRepository.setSquareFontSize(size) }
 
-    private fun updateCrtEffects(update: suspend () -> Unit) {
+    fun setCrtScanlines(enabled: Boolean) = updateAppearance { localSettingsRepository.setCrtScanlines(enabled) }
+
+    fun setCrtGlow(enabled: Boolean) = updateAppearance { localSettingsRepository.setCrtGlow(enabled) }
+
+    private fun updateAppearance(update: suspend () -> Unit) {
         viewModelScope.launch {
             runSuspendCatching { update() }
-                .onFailure { error -> _state.update { it.copy(error = error.message ?: "Could not update CRT effects.") } }
+                .onFailure { error -> _state.update { it.copy(error = error.message ?: "Could not update appearance.") } }
         }
     }
 

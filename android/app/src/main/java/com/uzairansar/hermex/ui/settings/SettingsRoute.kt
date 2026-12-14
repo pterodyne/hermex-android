@@ -238,6 +238,23 @@ fun SettingsRoute(
             item {
                 SettingsSection(title = "Appearance") {
                     SettingsPickerRow(
+                        label = localizedString("Font"), value = state.squareTypography.font.label,
+                        iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_wrap_line,
+                        onClick = {
+                            val fonts = com.uzairansar.hermex.data.preferences.SquareFont.entries
+                            viewModel.setSquareFont(fonts[(state.squareTypography.font.ordinal + 1) % fonts.size])
+                        },
+                    )
+                    SettingsPickerRow(
+                        label = localizedString("Font size"), value = "${state.squareTypography.size.percent}%",
+                        iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_wrap_line,
+                        onClick = {
+                            val sizes = com.uzairansar.hermex.data.preferences.SquareFontSize.entries
+                            viewModel.setSquareFontSize(sizes[(state.squareTypography.size.ordinal + 1) % sizes.size])
+                        },
+                    )
+                    SettingsDivider()
+                    SettingsPickerRow(
                         label = localizedString("Color palette"),
                         value = state.squarePalette.label,
                         iconRes = com.uzairansar.hermex.R.drawable.ic_hermex_paintbrush,
