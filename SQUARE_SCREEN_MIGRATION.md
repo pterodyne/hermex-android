@@ -14,3 +14,9 @@ From `android/`, run `ANDROID_HOME="$HOME/android-sdk" bash ./gradlew :app:assem
 4. Keep Desktop pin/title/model discrepancies out of this migration's success criteria: validate their WebUI responses independently.
 
 Use `upstream/master` for update comparisons without automatically moving the baseline. Preserve upstream attribution and keep pushes to upstream disabled. Do not replace the existing public release until the migration gates are verified.
+
+## Preview 3 upgrade checkpoint
+
+Build a disposable upgrade candidate with `bash ./gradlew -PhermexSquareUpgradeTest=true :app:assembleDebug` from `android/`. This opt-in build uses `com.hermex.android` and version code 34; release variants are disabled. Ordinary builds retain the upstream package ID.
+
+On the near-square emulator, the exact published `v1.0.0-square-preview.3` APK passed its published checksum and matched the upgrade candidate's signing certificate. After installing Preview 3 and seeding fictional appearance settings in its old DataStore, `adb install -r` accepted the candidate, retained the Android UID, and cold-launched. The new store contained the imported palette, font, size and CRT setting. No production account data was used; server configuration, credentials, cached chats, and live WebUI flows were not exercised by this check.
