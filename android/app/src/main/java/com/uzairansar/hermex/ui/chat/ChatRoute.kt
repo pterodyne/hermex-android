@@ -1248,6 +1248,8 @@ fun ChatRoute(
             onBack = onBack,
             onOpenWorkspace = onOpenWorkspace,
             onOpenGit = onOpenGit,
+            onReload = viewModel::load,
+            canReload = !state.isLoading && !state.isStreaming && !state.isRunningSessionAction,
             canClearConversation = state.messages.isNotEmpty() &&
                 !state.isStreaming &&
                 !state.isRunningSessionAction &&
@@ -1736,12 +1738,14 @@ private fun ChatTopBar(
     onBack: () -> Unit,
     onOpenWorkspace: () -> Unit,
     onOpenGit: () -> Unit,
+    onReload: () -> Unit,
+    canReload: Boolean,
     canClearConversation: Boolean,
     onClearConversation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var actionsExpanded by rememberSaveable { mutableStateOf(false) }
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
@@ -1757,24 +1761,16 @@ private fun ChatTopBar(
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.68f))
             .padding(horizontal = 14.dp, vertical = 4.dp)
             .testTag("chat_top_bar"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         HermexIconButton(
             label = localizedString("Back"),
             symbol = "\u2039",
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterStart),
         )
         Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(
-                    horizontal = when {
-                        showsFilesButton && showsGitControls && hasRepository -> 152.dp
-                        showsFilesButton || (showsGitControls && hasRepository) -> 108.dp
-                        else -> 64.dp
-                    },
-                ),
+            modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -1797,7 +1793,6 @@ private fun ChatTopBar(
         }
         Row(
             modifier = Modifier
-                .align(Alignment.CenterEnd)
                 .hermexGlass(shape = CircleShape, castsShadow = false)
                 .padding(1.dp),
         ) {
@@ -1810,6 +1805,14 @@ private fun ChatTopBar(
                     modifier = Modifier.size(44.dp),
                 )
             }
+            HermexIconButton(
+                label = localizedString("Reload session"),
+                symbol = "↻",
+                onClick = onReload,
+                enabled = canReload,
+                tonalContainerColor = Color.Transparent,
+                modifier = Modifier.size(44.dp),
+            )
             if (showsGitControls && hasRepository) {
                 HermexIconButton(
                     label = localizedString("Git"),
