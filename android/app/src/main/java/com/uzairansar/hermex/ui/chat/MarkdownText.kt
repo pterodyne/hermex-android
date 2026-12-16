@@ -69,6 +69,7 @@ import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.ext.latex.JLatexMathPlugin
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TablePlugin
+import io.noties.markwon.ext.tables.TableTheme
 import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.inlineparser.MarkwonInlineParserPlugin
@@ -282,7 +283,8 @@ private fun MarkdownAndroidView(
     val proseTypeface = remember(context, font) { font.androidTypeface(context) }
     val proseSize = 15f * LocalSquareFontScale.current
     val latexTextSizePx = with(LocalDensity.current) { proseSize.sp.toPx() }
-    val markwon = remember(context, codeForeground, codeBackground, dividerColor, isDarkTheme, latexTextSizePx) {
+    val tableRows = markdownTableRows(colorScheme.background, colorScheme.onSurface)
+    val markwon = remember(context, codeForeground, codeBackground, dividerColor, isDarkTheme, latexTextSizePx, tableRows) {
         try {
             MarkdownRendererCache.get(
                 context = context.applicationContext,
@@ -291,6 +293,7 @@ private fun MarkdownAndroidView(
                 dividerColor = dividerColor,
                 isDarkTheme = isDarkTheme,
                 latexTextSizePx = latexTextSizePx,
+                tableRows = tableRows,
             )
         } catch (_: Exception) {
             null
@@ -459,6 +462,7 @@ private object MarkdownRendererCache {
         dividerColor: Int,
         isDarkTheme: Boolean,
         latexTextSizePx: Float,
+        tableRows: MarkdownTableRows,
     ): Markwon {
         val key = RendererKey(
             context = context,
@@ -467,13 +471,19 @@ private object MarkdownRendererCache {
             dividerColor = dividerColor,
             isDarkTheme = isDarkTheme,
             latexTextSizeBits = latexTextSizePx.toBits(),
+            tableRows = tableRows,
         )
         return renderers.getOrPut(key) {
             val prismTheme = if (isDarkTheme) Prism4jThemeDarkula.create() else Prism4jThemeDefault.create()
             Markwon.builder(context)
                 .usePlugin(CorePlugin.create())
                 .usePlugin(StrikethroughPlugin.create())
-                .usePlugin(TablePlugin.create(context))
+                .usePlugin(TablePlugin.create(TableTheme.buildWithDefaults(context)
+                    .tableEvenRowBackgroundColor(tableRows.base.toArgb())
+                    .tableOddRowBackgroundColor(tableRows.alternate.toArgb())
+                    .tableHeaderRowBackgroundColor(tableRows.header.toArgb())
+                    .tableBorderColor(dividerColor)
+                    .build()))
                 .usePlugin(TaskListPlugin.create(context))
                 .usePlugin(HtmlPlugin.create())
                 .usePlugin(LinkifyPlugin.create())
@@ -509,6 +519,7 @@ private object MarkdownRendererCache {
         val dividerColor: Int,
         val isDarkTheme: Boolean,
         val latexTextSizeBits: Int,
+        val tableRows: MarkdownTableRows,
     )
 }
 
@@ -605,6 +616,17 @@ internal fun readableMarkdownForeground(preferred: Color, background: Color): Co
     val fg = preferred.compositeOver(background).luminance()
     if ((maxOf(bg, fg) + 0.05f) / (minOf(bg, fg) + 0.05f) >= 4.5f) return preferred
     return if (bg > 0.179f) Color.Black else Color.White
+}
+
+internal data class MarkdownTableRows(val base: Color, val alternate: Color, val header: Color)
+
+internal fun markdownTableRows(background: Color, foreground: Color): MarkdownTableRows {
+    val base = background.copy(alpha = 1f)
+    fun stripe(alpha: Float): Color {
+        val tinted = foreground.copy(alpha = alpha).compositeOver(base)
+        return if (readableMarkdownForeground(foreground, tinted) == foreground) tinted else base
+    }
+    return MarkdownTableRows(base, stripe(0.06f), stripe(0.10f))
 }
 
 private sealed interface MarkdownSegment {

@@ -452,6 +452,7 @@ fun HermexIconButton(
     filledContentColor: Color? = null,
     tonalContainerColor: Color? = null,
     tonalContentColor: Color? = null,
+    iconSize: Dp = 20.dp,
 ) {
     val view = LocalView.current
     val hapticsEnabled = LocalHermexHapticsEnabled.current
@@ -501,7 +502,7 @@ fun HermexIconButton(
                 Image(
                     painter = painterResource(iconResource),
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(iconSize),
                     colorFilter = ColorFilter.tint(content),
                 )
             } else {
@@ -515,7 +516,7 @@ fun HermexIconButton(
 private fun hermexIconResource(label: String, symbol: String): Int? =
     when {
         label == "Back" -> R.drawable.ic_hermex_chevron_left
-        label == "Refresh" -> R.drawable.ic_hermex_refresh
+        label == "Refresh" || symbol == "↻" -> R.drawable.ic_hermex_refresh
         label == "Send" -> R.drawable.ic_hermex_arrow_up
         label == "Stop" -> R.drawable.ic_hermex_stop_fill
         label == "Voice" -> R.drawable.ic_hermex_waveform

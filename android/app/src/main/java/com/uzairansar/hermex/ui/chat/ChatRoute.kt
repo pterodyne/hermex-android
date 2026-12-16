@@ -1796,15 +1796,6 @@ private fun ChatTopBar(
                 .hermexGlass(shape = CircleShape, castsShadow = false)
                 .padding(1.dp),
         ) {
-            if (showsFilesButton) {
-                HermexIconButton(
-                    label = localizedString("Files"),
-                    symbol = "\u2302",
-                    onClick = onOpenWorkspace,
-                    tonalContainerColor = Color.Transparent,
-                    modifier = Modifier.size(44.dp),
-                )
-            }
             HermexIconButton(
                 label = localizedString("Reload session"),
                 symbol = "↻",
@@ -1812,7 +1803,18 @@ private fun ChatTopBar(
                 enabled = canReload,
                 tonalContainerColor = Color.Transparent,
                 modifier = Modifier.size(44.dp),
+                iconSize = 18.dp,
             )
+            if (showsFilesButton) {
+                HermexIconButton(
+                    label = localizedString("Files"),
+                    symbol = "\u2302",
+                    onClick = onOpenWorkspace,
+                    tonalContainerColor = Color.Transparent,
+                    modifier = Modifier.size(44.dp),
+                    iconSize = 26.dp,
+                )
+            }
             if (showsGitControls && hasRepository) {
                 HermexIconButton(
                     label = localizedString("Git"),
