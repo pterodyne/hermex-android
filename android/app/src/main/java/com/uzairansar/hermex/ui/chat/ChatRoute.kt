@@ -940,16 +940,21 @@ fun ChatRoute(
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Final)
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
                                     val change = event.changes.singleOrNull() ?: break
                                     if (change.id != down.id ||
                                         (change.position - down.position).getDistance() > viewConfiguration.touchSlop
                                     ) break
                                     if (!change.pressed) {
                                         if (change.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
-                                            if (canHideComposer && !change.isConsumed) {
-                                                restoreComposerFocus = readingGestureActive
-                                                readingGestureActive = !readingGestureActive
+                                            if (canHideComposer && readingGestureActive) {
+                                                // A message can consume the tap; revealing the composer
+                                                // must not depend on whether the message handles it too.
+                                                readingGestureActive = false
+                                                restoreComposerFocus = true
+                                            } else if (canHideComposer) {
+                                                awaitPointerEvent(PointerEventPass.Final)
+                                                if (!change.isConsumed) readingGestureActive = true
                                             }
                                         }
                                         break
