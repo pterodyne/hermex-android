@@ -573,16 +573,10 @@ fun ChatRoute(
     } else {
         0.dp
     }
-    val transcriptScrolling = transcriptListState.isScrollInProgress
-    LaunchedEffect(sessionId, canHideComposer, isTranscriptDragged, transcriptScrolling) {
+    LaunchedEffect(sessionId, canHideComposer, isTranscriptDragged) {
         when {
             !canHideComposer -> readingGestureActive = false
             isTranscriptDragged -> readingGestureActive = true
-            !transcriptScrolling && readingGestureActive -> {
-                delay(120)
-                readingGestureActive = false
-                restoreComposerFocus = true
-            }
         }
     }
     LaunchedEffect(sessionId, showComposer, restoreComposerFocus, state.isViewingCachedData) {
@@ -941,21 +935,21 @@ fun ChatRoute(
                         .fillMaxSize()
                         .padding(top = statusBarHeight)
                         .testTag("chat_transcript")
-                        .pointerInput(sessionId) {
+                        .pointerInput(sessionId, canHideComposer) {
                             // Observe the tap without consuming links, selection, or scrolling.
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val event = awaitPointerEvent(PointerEventPass.Final)
                                     val change = event.changes.singleOrNull() ?: break
                                     if (change.id != down.id ||
                                         (change.position - down.position).getDistance() > viewConfiguration.touchSlop
                                     ) break
                                     if (!change.pressed) {
                                         if (change.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
-                                            if (readingGestureActive) {
-                                                readingGestureActive = false
-                                                restoreComposerFocus = true
+                                            if (canHideComposer && !change.isConsumed) {
+                                                restoreComposerFocus = readingGestureActive
+                                                readingGestureActive = !readingGestureActive
                                             }
                                         }
                                         break
