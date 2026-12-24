@@ -4738,15 +4738,12 @@ private fun TranscriptMediaPreviewSheet(
         ) {
             when {
                 bitmap != null -> {
-                    Image(
+                    ZoomableTranscriptImage(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = reference.displayName,
-                        contentScale = ContentScale.Fit,
+                        description = reference.displayName,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(420.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
                     )
                 }
                 resolvedKind == TranscriptMediaKind.Audio && bytes != null -> TranscriptMediaAudioView(
