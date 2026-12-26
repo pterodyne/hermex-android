@@ -111,6 +111,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
@@ -565,8 +567,10 @@ fun ChatRoute(
     var readingGestureActive by remember(sessionId) { mutableStateOf(false) }
     var restoreComposerFocus by remember(sessionId) { mutableStateOf(false) }
     val composerFocusRequester = remember(sessionId) { FocusRequester() }
+    val composerFocusManager = LocalFocusManager.current
+    val composerKeyboard = LocalSoftwareKeyboardController.current
 
-    val canHideComposer = WindowInsets.ime.getBottom(density) == 0 && !state.isRecordingVoiceNote &&
+    val canHideComposer = !state.isRecordingVoiceNote &&
         !state.isTranscribingVoiceNote && !isVoiceDictating && !isVoiceDictationTranscribing &&
         !listenPlaybackState.showsPlaybackBar
     val showComposer = !readingGestureActive || !canHideComposer
@@ -582,11 +586,14 @@ fun ChatRoute(
         }
     }
     LaunchedEffect(sessionId, showComposer, restoreComposerFocus, state.isViewingCachedData) {
-        if (showComposer && restoreComposerFocus) {
+        if (!showComposer) {
+            restoreComposerFocus = false
+            composerFocusManager.clearFocus()
+            composerKeyboard?.hide()
+        } else if (restoreComposerFocus) {
             if (!state.isViewingCachedData) {
                 withFrameNanos { }
                 composerFocusRequester.requestFocus()
-
             }
             restoreComposerFocus = false
         }
