@@ -69,7 +69,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
+
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.animation.AnimatedVisibility
@@ -111,6 +111,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
+
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -564,6 +565,7 @@ fun ChatRoute(
     var readingGestureActive by remember(sessionId) { mutableStateOf(false) }
     var restoreComposerFocus by remember(sessionId) { mutableStateOf(false) }
     val composerFocusRequester = remember(sessionId) { FocusRequester() }
+
     val canHideComposer = WindowInsets.ime.getBottom(density) == 0 && !state.isRecordingVoiceNote &&
         !state.isTranscribingVoiceNote && !isVoiceDictating && !isVoiceDictationTranscribing &&
         !listenPlaybackState.showsPlaybackBar
@@ -584,6 +586,7 @@ fun ChatRoute(
             if (!state.isViewingCachedData) {
                 withFrameNanos { }
                 composerFocusRequester.requestFocus()
+
             }
             restoreComposerFocus = false
         }
@@ -2354,7 +2357,7 @@ private fun ComposerSurface(
             }
             BasicTextField(
                 state = draftField,
-                keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
+
                 modifier = Modifier
                     .focusRequester(focusRequester)
                     .fillMaxWidth()
