@@ -9,7 +9,7 @@ import android.net.Uri
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.method.LinkMovementMethod
+import io.noties.markwon.ext.tables.TableAwareMovementMethod
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.TextView
@@ -337,7 +337,7 @@ private fun MarkdownAndroidView(
                 setTextColor(textColor)
                 setLinkTextColor(linkColor)
                 setTextIsSelectable(true)
-                movementMethod = LinkMovementMethod.getInstance()
+                movementMethod = TableAwareMovementMethod.create()
                 tag = StreamingMarkdownViewState()
             }
         },
