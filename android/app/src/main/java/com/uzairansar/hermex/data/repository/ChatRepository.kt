@@ -103,7 +103,20 @@ class ChatRepository(
                 ?: throw ApiError.InvalidResponse("The server did not return this conversation.")
             val messages = session.messages.orEmpty()
             cacheSessionSnapshot(sessionId, session, messages, now, operationGeneration)
-            ResultState.Data(snapshotFromSession(session))
+            val snapshot = snapshotFromSession(session)
+            val streamId = snapshot.activeStreamId
+            val pending = if (snapshot.isStreaming && streamId != null) {
+                try {
+                    client.sessionStatus(sessionId).takeIf {
+                        it.active != false && it.isStreaming != false &&
+                            (it.streamId ?: it.activeStreamId) == streamId
+                    }?.pendingUserMessage
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    null // Older servers may not provide session status.
+                }
+            } else null
+            ResultState.Data(snapshot.copy(messages = withActiveUserPrompt(messages, streamId, pending)))
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
             if (error is ApiError.Unauthorized) return ResultState.Error(error.userMessage(), error)
